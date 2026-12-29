@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { bffError, mapSignInStatus, withServerTime } from "@/lib/bff";
 import { logRequestError, logRequestStart, logRequestSuccess } from "@/lib/bff-logging";
 import { createApiLogger } from "@/lib/logging";
-import { startSession } from "@/lib/session";
+import { readSession, startSession, updateSessionTime, workOutLoadTime } from "@/lib/session";
 import { upstreamFetch } from "@/lib/upstream-fetch";
 
 interface Credentials {
@@ -13,6 +13,23 @@ interface Credentials {
 }
 
 const CANNOT_RECORD = "auth.errors.cannotRecord";
+
+/** Another site's form can send JSON text, but not under this type. */
+function isJson(request: Request): boolean {
+  const type = request.headers.get("content-type")?.split(";")[0];
+  return type?.trim().toLowerCase() === "application/json";
+}
+
+/**
+ * Renews the time pair of a session after a refused sign-in. A session of an
+ * earlier timer run is left as it is: a restart forces a new sign-in.
+ */
+async function renewSessionTime(serverTime: unknown, receivedAt: bigint): Promise<void> {
+  const session = await readSession();
+  if (session && workOutLoadTime(session) !== null) {
+    await updateSessionTime(serverTime, receivedAt);
+  }
+}
 
 export async function POST(request: Request): Promise<Response> {
   const logger = createApiLogger(
@@ -26,6 +43,10 @@ export async function POST(request: Request): Promise<Response> {
   function failed(response: NextResponse, error: unknown): NextResponse {
     logRequestError(logger, startTime, error, response.status);
     return response;
+  }
+
+  if (!isJson(request)) {
+    return failed(bffError(400, "common.errors.invalidRequest"), new Error("not sent as JSON"));
   }
 
   let entered: Credentials | null;
@@ -54,6 +75,7 @@ export async function POST(request: Request): Promise<Response> {
       return withServerTime(NextResponse.json({}), result.serverTime);
     }
 
+    await renewSessionTime(result.serverTime, result.receivedAt);
     const response = bffError(mapSignInStatus(result.status), CANNOT_RECORD);
     return failed(withServerTime(response, result.serverTime), new Error("sign-in refused"));
   } catch (error) {

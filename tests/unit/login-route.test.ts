@@ -9,7 +9,7 @@ import {
   OfferSessionProvider,
 } from "@/components/offer/offer-session-provider";
 import auth from "@/data/locales/en/auth.json";
-import { SERVER_TIME_HEADER, SESSION_COOKIE_NAME } from "@/lib/constants";
+import { SERVER_TIME_HEADER, SESSION_COOKIE_NAME, TIMER_RUN_KEY } from "@/lib/constants";
 
 const jar = new Map<string, string>();
 const set = vi.fn((name: string, value: string, options: Record<string, unknown>) => {
@@ -78,13 +78,16 @@ function call(body: string = JSON.stringify(credentials)): Promise<Response> {
 /** Submits the login screen's form and says what the person is left with. */
 async function submit(entered = credentials) {
   const session = createOfferSession();
-  const signedIn = await submitSignIn(entered, session, { push });
-  return { signedIn, session };
+  // What the screen is told to do with MSG-07, in order. The last one stands.
+  const showRefused = vi.fn<(refused: boolean) => void>();
+  const signedIn = await submitSignIn(entered, session, { push }, showRefused);
+  return { signedIn, session, shown: showRefused.mock.calls.map(([refused]) => refused) };
 }
 
 async function expectRefusedOnScreen(): Promise<void> {
-  const { signedIn } = await submit();
+  const { signedIn, shown } = await submit();
   expect(signedIn).toBe(false);
+  expect(shown).toEqual([false, true]);
   expect(push).not.toHaveBeenCalled();
 }
 
@@ -108,9 +111,10 @@ describe("sign-in succeeds", () => {
   });
 
   it("TCS-001: the screen goes to the offer screen, holding the time and no MSG-07", async () => {
-    const { signedIn, session } = await submit();
+    const { signedIn, session, shown } = await submit();
 
     expect(signedIn).toBe(true);
+    expect(shown).toEqual([false]);
     expect(push).toHaveBeenCalledWith("/offers/new");
     expect(session.signInRefused()).toBe(false);
     expect(session.heldTime()?.serverTime).toBe(SERVER_TIME);
@@ -120,7 +124,7 @@ describe("sign-in succeeds", () => {
     const session = createOfferSession();
     session.requireSignIn();
 
-    await submitSignIn(credentials, session, { push });
+    await submitSignIn(credentials, session, { push }, vi.fn());
 
     expect(session.signInRefused()).toBe(false);
   });
@@ -269,12 +273,56 @@ describe("sign-in does not succeed", () => {
     },
   );
 
+  it("TCS-005: the screen is refused when the route answers 400", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => Response.json({ error: "x" }, { status: 400 })),
+    );
+
+    await expectRefusedOnScreen();
+  });
+
+  it.each([
+    undefined,
+    "text/plain",
+    "application/x-www-form-urlencoded",
+    "multipart/form-data; boundary=x",
+    "text/plain; a=application/json",
+  ])("TCS-005: a body sent as %s is answered 400 and nothing is called", async (type) => {
+    reply(200, { token: TOKEN, server_time: SERVER_TIME });
+    const request = new Request("http://console.test/api/auth/login", {
+      method: "POST",
+      body: new TextEncoder().encode(JSON.stringify(credentials)),
+      headers: type ? { "content-type": type } : {},
+    });
+    expect(request.headers.get("content-type")).toBe(type ?? null);
+
+    await expectError(await POST(request), 400);
+    expect(upstream).not.toHaveBeenCalled();
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("TCS-005: a JSON content type with a parameter is accepted", async () => {
+    reply(200, { token: TOKEN, server_time: SERVER_TIME });
+
+    const response = await POST(
+      new Request("http://console.test/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "Application/JSON; charset=utf-8" },
+        body: JSON.stringify(credentials),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+  });
+
   it("TCS-006: empty fields are sent as they are and refused", async () => {
     reply(401, { server_time: SERVER_TIME });
 
-    const { signedIn } = await submit({ username: "", password: "" });
+    const { signedIn, shown } = await submit({ username: "", password: "" });
 
     expect(signedIn).toBe(false);
+    expect(shown).toEqual([false, true]);
     expect(JSON.parse(String(upstream.mock.calls[0][1]?.body))).toEqual({
       username: "",
       password: "",
@@ -312,6 +360,51 @@ describe("sign-in does not succeed", () => {
       expect(set).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("a refused sign-in with a session", () => {
+  const LATER = "2027-01-04T10:05:00Z";
+  const held = () => JSON.parse(String(jar.get(SESSION_COOKIE_NAME))) as Record<string, string>;
+
+  beforeEach(async () => {
+    reply(200, { token: TOKEN, server_time: SERVER_TIME });
+    await call();
+    set.mockClear();
+  });
+
+  it.each([
+    [401, 401],
+    [500, 502],
+  ])("TCS-065: a %i reply with a server_time renews the time pair", async (status, answered) => {
+    const before = held();
+    reply(status, { server_time: LATER });
+
+    await expectError(await call(), answered);
+
+    expect(set).toHaveBeenCalledTimes(1);
+    expect(held()).toMatchObject({ token: TOKEN, serverTime: LATER, timerRun: before.timerRun });
+    expect(BigInt(held().receivedAt)).toBeGreaterThan(BigInt(before.receivedAt));
+  });
+
+  it.each([{}, { server_time: "soon" }])(
+    "TCS-065: a 401 with the body %j leaves the session as it was",
+    async (body) => {
+      reply(401, body);
+
+      await call();
+
+      expect(set).not.toHaveBeenCalled();
+    },
+  );
+
+  it("TCS-069: after a restart a refused sign-in does not make the time measurable", async () => {
+    delete (globalThis as Record<symbol, unknown>)[Symbol.for(TIMER_RUN_KEY)];
+    reply(401, { server_time: LATER });
+
+    await expectError(await call(), 401);
+
+    expect(set).not.toHaveBeenCalled();
+  });
 });
 
 function renderForm(session: ReturnType<typeof createOfferSession>): string {

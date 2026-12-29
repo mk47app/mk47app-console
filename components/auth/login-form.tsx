@@ -15,11 +15,8 @@ interface Credentials {
   password: string;
 }
 
-/**
- * Signs in and, on success, goes to the offer screen. Answers false for every
- * sign-in that did not succeed. Plain `fetch`: there is no session yet.
- */
-export async function submitSignIn(
+/** Sends the entry and, on success, goes to the offer screen. */
+async function signIn(
   credentials: Credentials,
   session: OfferSession,
   router: { push: (href: string) => void },
@@ -44,6 +41,23 @@ export async function submitSignIn(
   return true;
 }
 
+/**
+ * One submit of the login screen. `showRefused` puts MSG-07 away as it starts and
+ * shows it for every sign-in that does not succeed. Plain `fetch`: there is no
+ * session yet.
+ */
+export async function submitSignIn(
+  credentials: Credentials,
+  session: OfferSession,
+  router: { push: (href: string) => void },
+  showRefused: (refused: boolean) => void,
+): Promise<boolean> {
+  showRefused(false);
+  const signedIn = await signIn(credentials, session, router);
+  if (!signedIn) showRefused(true);
+  return signedIn;
+}
+
 export function LoginForm() {
   const { t } = useTranslation("auth");
   const session = useOfferSession();
@@ -54,9 +68,7 @@ export function LoginForm() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setRefused(false);
-    const signedIn = await submitSignIn({ username, password }, session, router);
-    setRefused(!signedIn);
+    await submitSignIn({ username, password }, session, router, setRefused);
   }
 
   // method="post": a submit before the scripts run must not put the password in the URL.
