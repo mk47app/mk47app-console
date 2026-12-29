@@ -1,0 +1,17 @@
+# dependencies
+node_modules/
+
+# build output and generated files
+.next/
+out/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+
+# local settings and secrets
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
