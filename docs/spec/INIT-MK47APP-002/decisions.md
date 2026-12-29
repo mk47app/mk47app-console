@@ -35,7 +35,7 @@ on-behalf-of: kmanoj845
 | **C** | The form is empty after sign-in | Nothing stated is left on the screen; least to build | The operator types everything again; an offer whose reply was lost earlier can be recorded twice |
 
 - raiser: tech-lead
-- blocks: true
+- blocks: false
 - kind: user-visible
 - answer: A. Confirmed, as put to the owner in one line and relayed by the coordinator session: after signing in again on the same page, the typed offer and the agreement tick are still there. The owner's reply to the six: 'I confirm the six console answers and accept the listed limits.'
 - answered-by: owner
@@ -60,7 +60,7 @@ on-behalf-of: kmanoj845
 | **B** | Name it offers: the browser posts to /api/offers/offers, the server reads OFFERS_API_BASE_URL; spec-only | The name says what the service does here | No paper calls the service that, and its sign-in does not fit under the name |
 
 - raiser: tech-lead
-- blocks: true
+- blocks: false
 - kind: interface
 - answer: A. Confirmed, as put to the owner in one line and relayed by the coordinator session: the console's server calls the API service by its own name, mk47app-api. The owner's reply to the six: 'I confirm the six console answers and accept the listed limits.'
 - answered-by: owner
@@ -86,7 +86,7 @@ on-behalf-of: kmanoj845
 | **C** | The route keeps status 422 and answers `{ error, problems }`; ADR recording the departure from the rule | The status says the offer was refused; the list travels whole | Departs from a mandatory rule; the shared error handling expects only `error` |
 
 - raiser: tech-lead
-- blocks: true
+- blocks: false
 - kind: interface
 - answer: A. Confirmed, as put to the owner in one line and relayed by the coordinator session: a refused offer comes back as a normal reply listing every problem, not as an error, recorded as an architecture decision. The owner's reply to the six: 'I confirm the six console answers and accept the listed limits.'
 - answered-by: owner
@@ -111,7 +111,7 @@ on-behalf-of: kmanoj845
 | **B** | The time is a body field: `{ error, serverTime }` on errors and `serverTime` beside `outcome` otherwise; an ADR for the departure | The time is visible in the body with the rest of the reply | Departs from the mandatory error shape; a second ADR for a value only this route uses |
 
 - raiser: tech-lead
-- blocks: true
+- blocks: false
 - kind: interface
 - answer: A. Confirmed, as put to the owner in one line and relayed by the coordinator session: the server time reaches the screen in a reply header. The owner's reply to the six: 'I confirm the six console answers and accept the listed limits.'
 - answered-by: owner
@@ -136,7 +136,7 @@ on-behalf-of: kmanoj845
 | **B** | The session holds only the token; a screen that loads with no held time shows sign-in before it can record; spec-only | Least to build; the time always comes from a reply the screen itself received | The operator signs in again after every reload, which no paper asks for |
 
 - raiser: tech-lead
-- blocks: true
+- blocks: false
 - kind: data-model
 - answer: A. Confirmed, as put to the owner in one line and relayed by the coordinator session: the sign-in session also keeps the server time, so a reload does not force a new sign-in. The owner's reply to the six: 'I confirm the six console answers and accept the listed limits.'
 - answered-by: owner
@@ -162,7 +162,7 @@ on-behalf-of: kmanoj845
 | **C** | As A, and also kept in the browser's tab storage so a reload keeps them; goes to the product manager first | A retry after a reload is the same attempt, so no second copy | Changes what the operator sees after a reload, which no paper decides; offer text is stored in the browser |
 
 - raiser: tech-lead
-- blocks: true
+- blocks: false
 - kind: interface
 - answer: A. Confirmed, as put to the owner in one line and relayed by the coordinator session: what was typed is held only in the open page, so a reload clears it. The owner's reply to the six: 'I confirm the six console answers and accept the listed limits.'
 - answered-by: owner
