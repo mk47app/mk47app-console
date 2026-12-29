@@ -16,21 +16,22 @@ contributors: [kmanoj845]
 
 # INIT-MK47APP-002 TSK-W1-02: change review
 
-Reviewed at head `8ce95e09083d7b351dee0a34e94b106dfa01b375` against `feature/INIT-MK47APP-002`. One blocking finding. This is a review, not an approval.
+Reviewed at head `cfde42c669ccaab322555e8b6fb49a0d2409cc3b` against `feature/INIT-MK47APP-002`. Nothing blocking; two advisory findings. This is a review, not an approval. It replaces the review of `8ce95e0`.
 
 ## Findings
 
-- `TCS-003` blocking: tests/unit/bff.test.ts:43-45 is named 'TCS-003: a sign-in reply of 422 is answered 502' but calls mapUpstreamStatus(422) without a problem code. The case's reply is a 422 with INVALID_REQUEST, and with that code the function answers 422, not 502. The record's cases table nevertheless says this task covers '502, never 422' for TCS-003, while its built section says mapUpstreamStatus is the offer route's mapping and not the sign-in's. So the test does not assert the case's then for that reply, and the record claims it does. Fix: either remove this test and correct the TCS-003 row to say that the route status is tested by TSK-W1-03, or add the sign-in mapping to lib/bff.ts and test it with INVALID_REQUEST (and 503) answered 502.
-- `TCS-017` advisory: no test fails when upstreamFetch reads the timer before the call instead of after the reply. The time worked out for a load would then be later than server_time plus the time passed, which the task's exit criteria forbid. tests/unit/upstream-fetch.test.ts:100-105 returns the same reading every time, so it cannot tell. The code itself reads the timer at the right point (lib/upstream-fetch.ts:60). Fix: let the mocked fetch move the mocked timer forward and expect the later reading.
+- `task-record (commits)` advisory: the pull request description still carries the record as it stood at 8ce95e0: 79 tests, one commit, no mapSignInStatus, and TCS-017 without its new test. The record on the branch is right (83 tests, two code commits). A person deciding from the description reads the old one. Fix: refresh the description from docs/spec/INIT-MK47APP-002/tasks/TSK-W1-02.md; no push is needed.
+- `task-record (cases)` advisory: docs/spec/INIT-MK47APP-002/tasks/TSK-W1-02.md opens its cases section with 'Every test below failed before the code', but the same section says the added TCS-017 test passed on the code as it was. The later line is the true one, and that test does fail when the timer is read before the call. Fix: limit the opening sentence to the first run's tests, when the record is next changed.
 
 ## Checked
 
-- **Proof run by this review.** `npm run test:unit -- session bff upstream-fetch` passed (3 files, 79 tests), as did all 84 unit tests, lint, typecheck, format check and build. No test is skipped.
-- **Deliberate faults, in a scratch copy.** The tests failed, as they should, for: `Secure` off in production, the timer run ignored, rounding up, the wall clock used, 422 for any 422, an error message logged, the upstream address logged, and a session set without a valid `server_time`. They did not fail for the timer read before the call (second finding).
-- **Cases.** TCS-010, TCS-017, TCS-058, TCS-065, TCS-069 and TCS-070 have tests that assert the case at the boundary of these server pieces. The routes and screens are left to later tasks.
-- **Files.** The diff holds the 12 files the plan and the record name, plus the record. No case is recorded as `failed-first: false`.
-- **Security.** The session cookie is HttpOnly and SameSite=Strict, and Secure in production. The token is sent only in the Authorization header, and redirects are not followed. Logs hold no error message, address, header or body. No secret, personal data or new dependency is in the diff. No route exists yet, so there is no access control to test. No vulnerability scan was run.
-- **Not checked.** The code was not compared with the constitution's files, which are outside this review's read scope.
+- **Earlier findings.** Both are fixed. `mapSignInStatus` (lib/bff.ts:41) answers 401 for a 401 and 502 for anything else, and tests/unit/upstream-fetch.test.ts:108 takes a 422 with `INVALID_REQUEST` through the call to a 502. tests/unit/upstream-fetch.test.ts:118 now fails if the timer is read before the call.
+- **Proof, run by this review in a scratch copy of this head.** `npm run test:unit -- session bff upstream-fetch` passed (3 files, 83 tests), as did all 88 unit tests, lint, typecheck, format check and build. No test is skipped.
+- **Deliberate faults.** I made 17 single changes to the code, one at a time, and the tests failed for every one. They covered the sign-in and offer status mappings, the cookie attributes, the timer run, rounding, the wall clock, `x-server-time`, a session set without a valid time, and logging an error message, address or body.
+- **Cases.** All seven covering cases have tests named with their id that assert the case at the boundary of these server pieces. The route and screen parts are left to TSK-W1-03, TSK-W1-04 and TSK-W2-01, and the record says so.
+- **Files.** The diff holds the 12 files the work manifest and the record name, plus the record and the earlier review. The record names no deviations, and I found none.
+- **Security.** The session cookie is HttpOnly and SameSite=Strict, and Secure in production. The token goes only into the Authorization header, and redirects are not followed. Cookie and reply values are checked before use. No secret, personal data or new dependency is in the diff. No route exists yet, so there is no access control to test.
+- **Not checked.** The code was not compared with the constitution's files, which are outside this review's read scope. No vulnerability scan was run.
 
 ## manifest
 
@@ -38,18 +39,18 @@ Reviewed at head `8ce95e09083d7b351dee0a34e94b106dfa01b375` against `feature/INI
 {
   "item": "INIT-MK47APP-002",
   "task": "TSK-W1-02",
-  "head": "8ce95e09083d7b351dee0a34e94b106dfa01b375",
-  "outcome": "findings",
+  "head": "cfde42c669ccaab322555e8b6fb49a0d2409cc3b",
+  "outcome": "pass",
   "findings": [
     {
-      "ref": "TCS-003",
-      "severity": "blocking",
-      "finding": "tests/unit/bff.test.ts:43-45 is named 'TCS-003: a sign-in reply of 422 is answered 502' but calls mapUpstreamStatus(422) without a problem code. The case's reply is a 422 with INVALID_REQUEST, and with that code the function answers 422, not 502. The record's cases table nevertheless says this task covers '502, never 422' for TCS-003, while its built section says mapUpstreamStatus is the offer route's mapping and not the sign-in's. So the test does not assert the case's then for that reply, and the record claims it does. Fix: either remove this test and correct the TCS-003 row to say that the route status is tested by TSK-W1-03, or add the sign-in mapping to lib/bff.ts and test it with INVALID_REQUEST (and 503) answered 502."
+      "ref": "task-record (commits)",
+      "severity": "advisory",
+      "finding": "the pull request description still carries the record as it stood at 8ce95e0: 79 tests, one commit, no mapSignInStatus, and TCS-017 without its new test. The record on the branch is right (83 tests, two code commits). A person deciding from the description reads the old one. Fix: refresh the description from docs/spec/INIT-MK47APP-002/tasks/TSK-W1-02.md; no push is needed."
     },
     {
-      "ref": "TCS-017",
+      "ref": "task-record (cases)",
       "severity": "advisory",
-      "finding": "no test fails when upstreamFetch reads the timer before the call instead of after the reply. The time worked out for a load would then be later than server_time plus the time passed, which the task's exit criteria forbid. tests/unit/upstream-fetch.test.ts:100-105 returns the same reading every time, so it cannot tell. The code itself reads the timer at the right point (lib/upstream-fetch.ts:60). Fix: let the mocked fetch move the mocked timer forward and expect the later reading."
+      "finding": "docs/spec/INIT-MK47APP-002/tasks/TSK-W1-02.md opens its cases section with 'Every test below failed before the code', but the same section says the added TCS-017 test passed on the code as it was. The later line is the true one, and that test does fail when the timer is read before the call. Fix: limit the opening sentence to the first run's tests, when the record is next changed."
     }
   ],
   "sources": [
@@ -57,7 +58,7 @@ Reviewed at head `8ce95e09083d7b351dee0a34e94b106dfa01b375` against `feature/INI
       "artifact": "task-record",
       "repo": "mk47app-console",
       "path": "docs/spec/INIT-MK47APP-002/tasks/TSK-W1-02.md",
-      "commit": "8ce95e09083d7b351dee0a34e94b106dfa01b375",
+      "commit": "cfde42c669ccaab322555e8b6fb49a0d2409cc3b",
       "status": "unsigned"
     }
   ],
@@ -65,17 +66,17 @@ Reviewed at head `8ce95e09083d7b351dee0a34e94b106dfa01b375` against `feature/INI
     {
       "source": "task-record",
       "what": "read on the open task pull request head, not signed by the task gate yet",
-      "effect": "this review judges that head only; a later push needs a new review"
+      "effect": "this review judges that head only; a later push of code needs a new review"
     },
     {
       "source": "author",
-      "what": "besides the declared scope, the run saw parts of neighbouring test cases and of TSK-W1-03's plan entry, and the stamp, opening and sources row of the TSK-W1-01 review and its pull request reviews, for the paper's format; the coordinator's rules, the user's instructions and notes were in its context",
-      "effect": "no finding rests on them"
+      "what": "besides the declared scope, the run read BEH-05, BEH-08 and BEH-09 of the spec and the earlier review of this task, and saw parts of the work manifest entries of TSK-W1-03, TSK-W1-04 and TSK-W2-01, the coverage table rows that name this task's cases, and the titles of the item's tickets; the coordinator's rules, the user's instructions and notes were in its context",
+      "effect": "the earlier findings were checked again on this head; no finding rests on the rest"
     }
   ],
   "handoff": {
     "stage": "review-change",
-    "outcome": "findings"
+    "outcome": "pass"
   }
 }
 ```
