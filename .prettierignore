@@ -1,0 +1,18 @@
+# harness files: not this application's code
+prayog-skills/
+constitution/
+.claude/
+.agents/
+.harness/
+.github/
+
+# delivery papers, written and checked by the harness
+docs/spec/
+docs/specification/adr/
+
+# generated files
+.next/
+out/
+coverage/
+next-env.d.ts
+package-lock.json

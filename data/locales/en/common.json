@@ -1,0 +1,9 @@
+{
+  "app": {
+    "title": "mk47app console"
+  },
+  "errors": {
+    "invalidRequest": "The request could not be read.",
+    "upstreamUnavailable": "The service is not available right now."
+  }
+}
