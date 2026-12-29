@@ -31,6 +31,25 @@ Sign-in (BEH-08, REQ-08).
 - The offer page is guarded and still empty. Without a session, or when the time
   cannot be measured, it goes to login without MSG-07. `/` leads to it.
 
+After the change review at `7243d3b` (outcome findings):
+
+- TCS-002 (blocking): `submitSignIn` now also tells the screen when to show
+  MSG-07, and the form only hands it `setRefused`. The tests assert MSG-07 for
+  401, 502, 504, 400, an unreachable route and empty fields, and none for 200.
+- REQ-08 (Content-Type): the sign-in route answers 400 and calls nothing unless
+  the request's media type is `application/json`. This reads the interfaces' row
+  "a body to this route that is not JSON" to cover a body not sent as JSON.
+- REQ-08 (time pair): a refused sign-in whose reply has a valid `server_time`
+  now rewrites the pair of an existing session of the current timer run.
+- TCS-069: a unit test now runs `HoldLoadTime`'s effect (with `useEffect`
+  replaced for that test) and checks that the loaded time is held.
+
+Open for the spec's owner: the data section says both that the pair is rewritten
+on every reply with a valid `server_time`, errors included, and that a console
+server restart forces a new sign-in. For a session of an earlier timer run the
+two disagree on a refused sign-in. The route leaves that session as it is, so
+the restart still forces a new sign-in. No answer has been recorded.
+
 Content-Type: every request this task sends with a body carries
 `Content-Type: application/json`. The call to mk47app-api gets it from
 `lib/upstream-fetch.ts` (TSK-W1-02); the login screen and `authFetch` set it on
@@ -38,31 +57,42 @@ calls to the console's own routes. Tests assert all three.
 
 Limits of what the unit tests show:
 
-- There is no DOM test runner. The login form's submit handler, the effect in
-  `HoldLoadTime` and the in-app move in a real browser are not run by these
-  tests; TSK-W1-04's browser checks cover the sign-in screens. The screen side is
-  tested through `submitSignIn` and server-side rendering.
+- There is no DOM test runner. The login form's submit handler and the in-app
+  move in a real browser are not run by these tests; TSK-W1-04's browser checks
+  cover the sign-in screens. The screen side is tested through `submitSignIn`
+  and server-side rendering, and `HoldLoadTime`'s effect only as described above.
 - TCS-086 ends with the next request's `keep_by`, which TSK-W2-02 builds. Here the
   test shows the 401 reply's time is read and held before the 401 is handled.
 - `useAuthFetch` has no caller until the recording screen exists.
 - The offer page has no header or content slot yet (TSK-W2-03), and
   `tests/README.md` is not updated (TSK-W1-04 declares it).
 
-Proof and checks, all run in this checkout after the last edit:
+Proof and checks, all run in this checkout after the last code edit:
 
-- `npm run test:unit -- login-route auth-fetch dashboard-guard`: 61 passed.
-- `npm run test:unit`: 149 passed.
+- `npm run test:unit -- login-route auth-fetch dashboard-guard`: 74 passed.
+- `npm run test:unit`: 162 passed.
 - `npm run lint`, `npm run typecheck`, `npm run format:check`: pass.
 - `npm run build`: passes.
 - A smoke run of the built app against a throwaway stand-in (not committed):
   visit without a session redirected to `/login`; a wrong password gave 401; a
   sign-in set the cookie and the offer page rendered; after a server restart the
   offer page redirected to `/login`.
+- A second smoke run after the review fixes: a `text/plain` sign-in was answered
+  400 with no cookie; a refused sign-in with a session was answered 401 and
+  renewed the pair; after a restart a refused sign-in set no cookie and the offer
+  page redirected to `/login`.
 
 ## cases
 
 All tests failed before the code, because the modules they import did not exist;
 no assertion ran in that state.
+
+Tests added or tightened after the review: 22 failed before the code change. The
+`HoldLoadTime` test and the tests that a session is left as it was passed then,
+because the code already did that. Each of these changes to the code made at
+least one test fail: inverting the MSG-07 step, emptying `HoldLoadTime`'s effect,
+dropping the pair's renewal, renewing a session of an earlier run, and dropping
+the Content-Type check.
 
 | Case | Test |
 |---|---|
@@ -136,7 +166,7 @@ None.
     "app/page.tsx",
     "tests/unit/dashboard-guard.test.ts"
   ],
-  "commits": ["c27a8ad450d5ad4cc67c4a2f03948cee35930f81"],
+  "commits": ["c27a8ad450d5ad4cc67c4a2f03948cee35930f81", "a6f6d4e6b5bca1b7378da8e9f14664f55a4e4fe7"],
   "deviations": [],
   "read": [
     ".claude/skills/build-task/SKILL.md",
@@ -187,7 +217,15 @@ None.
     "tests/unit/i18n.test.ts",
     "tests/unit/bff.test.ts",
     "tests/unit/session.test.ts",
-    "tests/unit/upstream-fetch.test.ts"
+    "tests/unit/upstream-fetch.test.ts",
+    "docs/spec/INIT-MK47APP-002/tasks/TSK-W1-03.md",
+    "app/api/auth/login/route.ts",
+    "components/auth/login-form.tsx",
+    "components/offer/offer-session-provider.tsx",
+    "lib/auth-fetch.ts",
+    "lib/server-time.ts",
+    "tests/unit/login-route.test.ts",
+    "tests/unit/dashboard-guard.test.ts"
   ],
   "handoff": {
     "stage": "build-task",
