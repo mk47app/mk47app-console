@@ -1,0 +1,39 @@
+{
+  "page": {
+    "title": "Record an offer"
+  },
+  "form": {
+    "title": "The offer as the shop agreed it",
+    "stockStatements": "Stock statements",
+    "submit": "Record offer"
+  },
+  "parts": {
+    "shop": "Shop name",
+    "items": "Items",
+    "price_or_discount": "Price or discount",
+    "conditions": "Conditions",
+    "start_date": "Start date",
+    "end_date": "End date",
+    "stock_statements": "Stock statement"
+  },
+  "stock": {
+    "while_stock_lasts": "The offer lasts while stock lasts",
+    "held_until_end_date": "The shop holds the item in stock until the end date"
+  },
+  "agreement": {
+    "label": "The shop has agreed to this offer"
+  },
+  "messages": {
+    "recorded": "The offer was recorded. Nothing more is needed for it.",
+    "waiting": "The offer is being recorded. Please wait.",
+    "failed": "The offer was not recorded. Try again.",
+    "notRecorded": "The offer was not recorded.",
+    "missing": "Missing:",
+    "stateAsAgreed": "State each as the shop agreed.",
+    "endBeforeStart": "The reason is that the end date is before the start date.",
+    "endDatePast": "The reason is that the end date is already past.",
+    "giveAgreedDates": "Give the dates the shop agreed.",
+    "confirmAgreement": "Confirm the shop's agreement, once the shop has given it.",
+    "unknownShop": "The offer was not recorded because the shop is not known. State a shop the product knows."
+  }
+}
