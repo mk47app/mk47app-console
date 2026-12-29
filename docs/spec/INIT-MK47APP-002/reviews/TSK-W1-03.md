@@ -15,21 +15,29 @@ model: claude-opus-5-6
 
 # Change review: mk47app/mk47app-console, TSK-W1-03
 
-Head reviewed: `7243d3bdebd8a58987a6807067c225a33c28a968`. Outcome: **findings** (one blocking, three advisory). This is a comment, not an approval.
+Head reviewed: `59998d06a2ad1ef1692508c099c1c5ab29745de9`. Outcome: **pass** (no blocking finding, two advisory). This is a comment, not an approval.
 
 ## Findings
 
-- TCS-002 blocking: No test shows MSG-07 on the login screen after a sign-in that does not succeed, which TCS-002, TCS-003, TCS-004 and TCS-006 ask for and which is this task's first exit criterion with a unit proof. The tests stop at submitSignIn returning false (tests/unit/login-route.test.ts:85-89). With setRefused(!signedIn) at components/auth/login-form.tsx:59 inverted, so that MSG-07 shows only after a success, all 149 unit tests still pass. The code itself reads as right. Fix: put the step from the sign-in result to the refused state where a unit test can run it, and test that it gives MSG-07 for 401, 502, 504, 400 and empty fields and none for 200; the browser wiring can stay with TSK-W1-04.
-- REQ-08 advisory: app/api/auth/login/route.ts:57-58 does not rewrite the time pair of an existing session when a refused sign-in carries a valid server_time; the spec's data section says it is rewritten on every reply with one, errors included. No covering case asks for it, the old pair still measures correctly in the same timer run, and rewriting after a restart would sit badly with 'a restart forces a new sign-in'. Fix: call updateSessionTime there, or record the departure as a deviation once the spec's owner has said which is meant.
-- REQ-08 advisory: app/api/auth/login/route.ts:33 accepts a JSON body under any Content-Type. On the built app a text/plain request with a foreign Origin was answered 200 and set the session cookie, so another site's form could sign an operator in to an account that site knows, and offers would then be kept under the wrong name (REQ-09). Fix: answer 400 unless the Content-Type is application/json, with a test.
-- TCS-069 advisory: HoldLoadTime's effect (components/offer/offer-session-provider.tsx:82) is not run by any test: with it removed, all 149 unit tests still pass. The record says so. Nothing uses the held time before TSK-W2-02. Fix: make sure a browser check in TSK-W1-04 or wave 2 fails when the loaded time is not held.
+- REQ-08 advisory: app/api/auth/login/route.ts:27-32 leaves a session of an earlier timer run as it is when a refused sign-in carries a valid server_time. The spec's data section says the pair is rewritten on every reply with a valid server_time, errors included, and also that a console server restart forces a new sign-in. The record names this as open and unanswered. The effect is small: the person has to sign in, as the second sentence asks. Fix: the spec's owner says which sentence holds; if it is the first, renew the pair here too, and if the second, no code change is needed.
+- TCS-002 advisory: No unit test covers the one line that joins the form to submitSignIn (components/auth/login-form.tsx:71): with setRefused replaced there by a function that does nothing, all 162 unit tests still pass. The record says the submit handler is not run by unit tests, and it works in a browser at this head. Fix: none in this task; TSK-W1-04's browser check of TCS-002 must fail when MSG-07 does not appear after a submit.
+
+## Earlier findings, judged again at this head
+
+- TCS-002 (was blocking): fixed. The step that shows MSG-07 is now in `submitSignIn` and tested for 401, 502, 504, 400, an unreachable route and empty fields, and not shown for 200. Inverting it makes 15 tests fail.
+- REQ-08, body type: fixed. Only `application/json` is read; a `text/plain` sign-in with a foreign Origin was answered 400 with no cookie on the built app.
+- REQ-08, time pair: fixed for a session of the current timer run. The rest is the first finding above.
+- TCS-069: fixed. Removing the effect in `HoldLoadTime` now makes a test fail.
 
 ## Checked at this head, in a separate clone
 
-- The task's unit proof: 61 passed. All unit tests: 149 passed. Lint, typecheck, format check and build pass.
-- Built app against a throwaway stand-in, by HTTP and not in a browser: no session goes to `/login`; 401 and 200 carry `x-server-time`; the cookie is HttpOnly, SameSite=Strict and Secure; the token is not in the login reply body or the offer page; the login form shows with a session; after a server restart the offer page goes to `/login`.
-- The files changed are the task's declared files plus its record. No dependency was added. No secret or personal data was found in the diff. No test is skipped.
-- TCS-086: reading and holding the 401 reply's time is tested; its last step, the next `keep_by`, belongs to TSK-W2-02.
+- The task's unit proof: 74 passed. All unit tests: 162 passed. Lint, typecheck, format check and build pass.
+- 14 deliberate breaks of the code, one at a time: 13 made at least one test fail; the other is the second finding above. The record's count of 22 tests failing before the fix was reproduced by running the new tests on the code at `7243d3b`.
+- Built app by HTTP, against a throwaway stand-in: no session goes to `/login`; the address prefix is kept; 401 and 200 carry `x-server-time` and an unreadable reply does not; the cookie is HttpOnly, SameSite=Strict and Secure; the token is not in the sign-in reply body, the offer page or the log; the login form shows with a session; after a server restart the offer page goes to `/login`.
+- Built app in a headless browser: MSG-07 shows after empty fields, a wrong password and an unreadable reply, and the form stays; a good sign-in reaches `/offers/new` without a reload and without MSG-07; a reload stays there; scripts see no cookie.
+- Not run in a browser: the move to login after a 401 on a record, which has no caller until wave 2 and is covered here by unit tests.
+- The files changed are the task's declared files plus its record and review. No dependency was added. No secret or personal data was found in the diff. No test is skipped or weakened.
+- TCS-086: its last step, the next `keep_by`, belongs to TSK-W2-02.
 
 ## manifest
 
@@ -42,7 +50,7 @@ Head reviewed: `7243d3bdebd8a58987a6807067c225a33c28a968`. Outcome: **findings**
       "artifact": "task-record",
       "repo": "mk47app/mk47app-console",
       "path": "docs/spec/INIT-MK47APP-002/tasks/TSK-W1-03.md",
-      "commit": "7243d3bdebd8a58987a6807067c225a33c28a968",
+      "commit": "59998d06a2ad1ef1692508c099c1c5ab29745de9",
       "status": "unsigned"
     }
   ],
@@ -53,33 +61,23 @@ Head reviewed: `7243d3bdebd8a58987a6807067c225a33c28a968`. Outcome: **findings**
       "effect": "this review holds for the record at the head named here only"
     }
   ],
-  "head": "7243d3bdebd8a58987a6807067c225a33c28a968",
-  "outcome": "findings",
+  "head": "59998d06a2ad1ef1692508c099c1c5ab29745de9",
+  "outcome": "pass",
   "findings": [
     {
+      "ref": "REQ-08",
+      "severity": "advisory",
+      "finding": "app/api/auth/login/route.ts:27-32 leaves a session of an earlier timer run as it is when a refused sign-in carries a valid server_time. The spec's data section says the pair is rewritten on every reply with a valid server_time, errors included, and also that a console server restart forces a new sign-in. The record names this as open and unanswered. The effect is small: the person has to sign in, as the second sentence asks. Fix: the spec's owner says which sentence holds; if it is the first, renew the pair here too, and if the second, no code change is needed."
+    },
+    {
       "ref": "TCS-002",
-      "severity": "blocking",
-      "finding": "No test shows MSG-07 on the login screen after a sign-in that does not succeed, which TCS-002, TCS-003, TCS-004 and TCS-006 ask for and which is this task's first exit criterion with a unit proof. The tests stop at submitSignIn returning false (tests/unit/login-route.test.ts:85-89). With setRefused(!signedIn) at components/auth/login-form.tsx:59 inverted, so that MSG-07 shows only after a success, all 149 unit tests still pass. The code itself reads as right. Fix: put the step from the sign-in result to the refused state where a unit test can run it, and test that it gives MSG-07 for 401, 502, 504, 400 and empty fields and none for 200; the browser wiring can stay with TSK-W1-04."
-    },
-    {
-      "ref": "REQ-08",
       "severity": "advisory",
-      "finding": "app/api/auth/login/route.ts:57-58 does not rewrite the time pair of an existing session when a refused sign-in carries a valid server_time; the spec's data section says it is rewritten on every reply with one, errors included. No covering case asks for it, the old pair still measures correctly in the same timer run, and rewriting after a restart would sit badly with 'a restart forces a new sign-in'. Fix: call updateSessionTime there, or record the departure as a deviation once the spec's owner has said which is meant."
-    },
-    {
-      "ref": "REQ-08",
-      "severity": "advisory",
-      "finding": "app/api/auth/login/route.ts:33 accepts a JSON body under any Content-Type. On the built app a text/plain request with a foreign Origin was answered 200 and set the session cookie, so another site's form could sign an operator in to an account that site knows, and offers would then be kept under the wrong name (REQ-09). Fix: answer 400 unless the Content-Type is application/json, with a test."
-    },
-    {
-      "ref": "TCS-069",
-      "severity": "advisory",
-      "finding": "HoldLoadTime's effect (components/offer/offer-session-provider.tsx:82) is not run by any test: with it removed, all 149 unit tests still pass. The record says so. Nothing uses the held time before TSK-W2-02. Fix: make sure a browser check in TSK-W1-04 or wave 2 fails when the loaded time is not held."
+      "finding": "No unit test covers the one line that joins the form to submitSignIn (components/auth/login-form.tsx:71): with setRefused replaced there by a function that does nothing, all 162 unit tests still pass. The record says the submit handler is not run by unit tests, and it works in a browser at this head. Fix: none in this task; TSK-W1-04's browser check of TCS-002 must fail when MSG-07 does not appear after a submit."
     }
   ],
   "handoff": {
     "stage": "review-change",
-    "outcome": "findings"
+    "outcome": "pass"
   }
 }
 ```
