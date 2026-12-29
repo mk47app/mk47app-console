@@ -1,0 +1,867 @@
+{
+  "apiVersion": "prayog/v1",
+  "kind": "WorkManifest",
+  "initiative": "INIT-MK47APP-002",
+  "stamp": {
+    "contract-version": "3",
+    "skill": "write-spec",
+    "skill-version": "3.0.0-rc.9.2",
+    "kind": "initiative",
+    "repo": "mk47app/mk47app-console",
+    "role": "tech-lead",
+    "lane": "spec",
+    "act": "author",
+    "actor": "claude-code",
+    "actor-type": "agent",
+    "on-behalf-of": "kmanoj845",
+    "model": "claude-sonnet-5-6"
+  },
+  "assumptions": [
+    {
+      "id": "ASM-16",
+      "assumption": "the local operator can record offers in a web console where they work",
+      "kind": "bet",
+      "evidence": "assumed",
+      "kills_shape": false,
+      "confirm_by": {
+        "who": "PM",
+        "stage": "release"
+      },
+      "status": "accepted-risk",
+      "status_note": "Carried from the impact map and the solution; code cannot settle it",
+      "if_false": "a phone surface is needed and mk47app-web or mk47app-shopper comes in",
+      "shown_false_by": "the operator cannot record an offer in the console from where they meet the shop"
+    },
+    {
+      "id": "ASM-18",
+      "assumption": "mk47app-api's clock is not reset between the reply mk47app-console took its time from and the keeping of the offer",
+      "kind": "bet",
+      "evidence": "assumed",
+      "kills_shape": false,
+      "confirm_by": {
+        "who": "tech-lead",
+        "stage": "release"
+      },
+      "status": "accepted-risk",
+      "status_note": "Accepted by the owner for this item only until release (solution decision packet Q5); this repo's code cannot settle it",
+      "if_false": "the time limit is measured another way, such as holding the offer until a second call",
+      "shown_false_by": "an offer is kept after the console reported failure for lateness, or an attempt sent in time is refused as late"
+    },
+    {
+      "id": "ASM-19",
+      "assumption": "mk47app-console's rules allow a token held in a server session and send a refused request to the login page",
+      "kind": "code",
+      "evidence": "observed",
+      "kills_shape": false,
+      "confirm_by": {
+        "who": "tech-lead",
+        "stage": "spec"
+      },
+      "status": "confirmed",
+      "status_note": "constitution/nextjs-bff-server-auth.mdc: httpOnly session cookie set by a route handler; authFetch redirects to login on 401. Checked by the tech-lead agent in this run",
+      "if_false": "the spec has to define where the token is held"
+    },
+    {
+      "id": "ASM-20",
+      "assumption": "mk47app-console has no existing behaviour, name, state or limit that the solution or CTR-01 would change",
+      "kind": "code",
+      "evidence": "observed",
+      "kills_shape": false,
+      "confirm_by": {
+        "who": "tech-lead",
+        "stage": "spec"
+      },
+      "status": "confirmed",
+      "status_note": "git ls-files on this branch shows no application code (only .github, .gitmodules, constitution and empty docs folders, apart from harness files). Checked by the tech-lead agent in this run",
+      "if_false": "the existing code has to be assessed for impact"
+    }
+  ],
+  "work": [
+    {
+      "wave": 1,
+      "needs": [
+        "CTR-01@v1"
+      ],
+      "tasks": [
+        {
+          "id": "TSK-W1-01",
+          "title": "Set up the Next.js application, its checks and the unit test runner",
+          "kind": "initiative",
+          "implements": [
+            "REQ-01"
+          ],
+          "files": [
+            {
+              "path": "package.json",
+              "action": "create"
+            },
+            {
+              "path": "package-lock.json",
+              "action": "create"
+            },
+            {
+              "path": "tsconfig.json",
+              "action": "create"
+            },
+            {
+              "path": "next.config.ts",
+              "action": "create"
+            },
+            {
+              "path": "eslint.config.mjs",
+              "action": "create"
+            },
+            {
+              "path": "postcss.config.mjs",
+              "action": "create"
+            },
+            {
+              "path": "vitest.config.ts",
+              "action": "create"
+            },
+            {
+              "path": ".prettierrc",
+              "action": "create"
+            },
+            {
+              "path": ".prettierignore",
+              "action": "create"
+            },
+            {
+              "path": ".gitignore",
+              "action": "create"
+            },
+            {
+              "path": ".env.example",
+              "action": "create"
+            },
+            {
+              "path": "app/layout.tsx",
+              "action": "create"
+            },
+            {
+              "path": "app/globals.css",
+              "action": "create"
+            },
+            {
+              "path": "components/ui/button.tsx",
+              "action": "create"
+            },
+            {
+              "path": "components/ui/input.tsx",
+              "action": "create"
+            },
+            {
+              "path": "components/ui/label.tsx",
+              "action": "create"
+            },
+            {
+              "path": "components/ui/card.tsx",
+              "action": "create"
+            },
+            {
+              "path": "components/ui/checkbox.tsx",
+              "action": "create"
+            },
+            {
+              "path": "components/ui/textarea.tsx",
+              "action": "create"
+            },
+            {
+              "path": "lib/utils.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/i18n.ts",
+              "action": "create"
+            },
+            {
+              "path": "data/locales/en/common.json",
+              "action": "create"
+            },
+            {
+              "path": "tests/unit/i18n.test.ts",
+              "action": "create"
+            },
+            {
+              "path": "tests/README.md",
+              "action": "create"
+            }
+          ],
+          "context": {
+            "prd-sections": [
+              "requirements",
+              "messages"
+            ],
+            "spec-sections": [
+              "decisions",
+              "waves"
+            ],
+            "adrs": [],
+            "code-paths": [
+              "package.json",
+              "app/layout.tsx",
+              "lib/i18n.ts"
+            ]
+          },
+          "depends_on": [],
+          "exit": {
+            "criteria": [
+              "The scripts lint, typecheck, format:check, test:unit and build exist and all pass",
+              ".env.example names MK47APP_API_BASE_URL and no NEXT_PUBLIC_ form of it",
+              "Lint, format and type checks leave out prayog-skills/, constitution/, .claude/, .agents/, .harness/ and .github/, and no script writes to them"
+            ],
+            "proof": {
+              "kind": "unit",
+              "command": "npm run lint && npm run typecheck && npm run format:check && npm run test:unit && npm run build",
+              "expected": "every script exits 0"
+            }
+          }
+        },
+        {
+          "id": "TSK-W1-02",
+          "title": "Server foundation: settings, logging, errors, upstream call, session and timer",
+          "kind": "initiative",
+          "implements": [
+            "REQ-05",
+            "REQ-08",
+            "REQ-09"
+          ],
+          "files": [
+            {
+              "path": "lib/env.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/constants.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/logging.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/bff-logging.ts",
+              "action": "create"
+            },
+            {
+              "path": "instrumentation.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/bff.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/upstream-fetch.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/auth.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/session.ts",
+              "action": "create"
+            },
+            {
+              "path": "tests/unit/session.test.ts",
+              "action": "create"
+            },
+            {
+              "path": "tests/unit/bff.test.ts",
+              "action": "create"
+            },
+            {
+              "path": "tests/unit/upstream-fetch.test.ts",
+              "action": "create"
+            }
+          ],
+          "context": {
+            "prd-sections": [
+              "requirements",
+              "messages"
+            ],
+            "spec-sections": [
+              "interfaces",
+              "data",
+              "decisions",
+              "acceptance-tests"
+            ],
+            "adrs": [],
+            "code-paths": [
+              "lib/env.ts",
+              "lib/constants.ts",
+              "lib/session.ts",
+              "lib/bff.ts"
+            ]
+          },
+          "depends_on": [
+            "TSK-W1-01"
+          ],
+          "exit": {
+            "criteria": [
+              "The held time worked out for a load is never later than server_time plus the true time passed",
+              "Another timer run, a missing or malformed value answers 'cannot measure'",
+              "Changing the wall clock does not change the held time",
+              "mapUpstreamStatus gives 422 for no case other than INVALID_REQUEST"
+            ],
+            "proof": {
+              "kind": "unit",
+              "command": "npm run test:unit -- session bff upstream-fetch",
+              "expected": "all cases pass"
+            }
+          }
+        },
+        {
+          "id": "TSK-W1-03",
+          "title": "Sign-in: login route, login screen, shared reply reader and open-page holder",
+          "kind": "initiative",
+          "implements": [
+            "REQ-08"
+          ],
+          "files": [
+            {
+              "path": "app/api/auth/login/route.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/server-time.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/auth-fetch.ts",
+              "action": "create"
+            },
+            {
+              "path": "components/offer/offer-session-provider.tsx",
+              "action": "create"
+            },
+            {
+              "path": "app/(auth)/login/page.tsx",
+              "action": "create"
+            },
+            {
+              "path": "components/auth/login-form.tsx",
+              "action": "create"
+            },
+            {
+              "path": "data/locales/en/auth.json",
+              "action": "create"
+            },
+            {
+              "path": "tests/unit/login-route.test.ts",
+              "action": "create"
+            },
+            {
+              "path": "tests/unit/auth-fetch.test.ts",
+              "action": "create"
+            },
+            {
+              "path": "app/layout.tsx",
+              "action": "modify"
+            },
+            {
+              "path": "lib/i18n.ts",
+              "action": "modify"
+            },
+            {
+              "path": "app/(dashboard)/layout.tsx",
+              "action": "create"
+            },
+            {
+              "path": "app/(dashboard)/offers/new/page.tsx",
+              "action": "create"
+            },
+            {
+              "path": "app/page.tsx",
+              "action": "create"
+            },
+            {
+              "path": "tests/unit/dashboard-guard.test.ts",
+              "action": "create"
+            }
+          ],
+          "context": {
+            "prd-sections": [
+              "requirements",
+              "messages"
+            ],
+            "spec-sections": [
+              "behaviour",
+              "interfaces",
+              "data",
+              "decisions",
+              "acceptance-tests"
+            ],
+            "adrs": [],
+            "code-paths": [
+              "app/api/auth/login/route.ts",
+              "lib/auth-fetch.ts",
+              "lib/session.ts",
+              "lib/bff.ts",
+              "app/layout.tsx",
+              "lib/i18n.ts",
+              "app/(dashboard)/layout.tsx",
+              "app/(dashboard)/offers/new/page.tsx"
+            ]
+          },
+          "depends_on": [
+            "TSK-W1-02"
+          ],
+          "exit": {
+            "criteria": [
+              "Every sign-in that does not succeed shows MSG-07",
+              "x-server-time is present exactly when mk47app-api sent a valid server_time, and is read before a 401 is handled",
+              "The token reaches neither the reply body nor any header the screen can read",
+              "Without a session the offer page redirects to login without MSG-07, and the login screen shows its form with or without a session",
+              "A load whose timer run is not the current one goes to login without MSG-07",
+              "A unit test shows that the guarded layout redirects a visit without a session to login without MSG-07",
+              "Sign-in calls mk47app-api at the path the spec's interfaces give"
+            ],
+            "proof": {
+              "kind": "unit",
+              "command": "npm run test:unit -- login-route auth-fetch dashboard-guard",
+              "expected": "all cases pass"
+            }
+          }
+        },
+        {
+          "id": "TSK-W1-04",
+          "title": "Sign-in browser checks, stand-in and first documents",
+          "kind": "initiative",
+          "implements": [
+            "REQ-08"
+          ],
+          "files": [
+            {
+              "path": "playwright.config.ts",
+              "action": "create"
+            },
+            {
+              "path": "tests/fixtures/mk47app-api-stub.mjs",
+              "action": "create"
+            },
+            {
+              "path": "tests/verify/sign-in.spec.ts",
+              "action": "create"
+            },
+            {
+              "path": "README.md",
+              "action": "create"
+            },
+            {
+              "path": "docs/specification/README.md",
+              "action": "create"
+            },
+            {
+              "path": "docs/specification/product/route-map.md",
+              "action": "create"
+            },
+            {
+              "path": "docs/specification/as-built/implementation-status.md",
+              "action": "create"
+            },
+            {
+              "path": "docs/project-guidance/README.md",
+              "action": "create"
+            },
+            {
+              "path": "docs/project-guidance/workspace-layout.md",
+              "action": "create"
+            },
+            {
+              "path": "package.json",
+              "action": "modify"
+            },
+            {
+              "path": "package-lock.json",
+              "action": "modify"
+            },
+            {
+              "path": "tests/README.md",
+              "action": "modify"
+            }
+          ],
+          "context": {
+            "prd-sections": [
+              "requirements",
+              "messages"
+            ],
+            "spec-sections": [
+              "behaviour",
+              "interfaces",
+              "data",
+              "acceptance-tests"
+            ],
+            "adrs": [],
+            "code-paths": [
+              "app/api/auth/login/route.ts",
+              "components/auth/login-form.tsx",
+              "package.json",
+              "tests/README.md",
+              ".env.example",
+              "package-lock.json"
+            ]
+          },
+          "depends_on": [
+            "TSK-W1-03"
+          ],
+          "exit": {
+            "criteria": [
+              "ACT-16 passes against the stand-in",
+              "Browser checks show: a successful sign-in reaches the offer screen; sign-in with both fields empty shows MSG-07; the login screen shows its form with a session; the token is in no reply body, reply header, script-readable cookie or browser storage; a reload keeps the offer screen and a console server restart leads to login without MSG-07",
+              "The route map names mk47app-api as the upstream and lists the sign-in route; the as-built file and tests/README.md agree and say how to run the checks against the stand-in and against a running mk47app-api"
+            ],
+            "proof": {
+              "kind": "live",
+              "command": "npm run test:verify && npm run format:check",
+              "expected": "all cases pass"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "wave": 2,
+      "needs": [
+        "CTR-01@v1"
+      ],
+      "tasks": [
+        {
+          "id": "TSK-W2-01",
+          "title": "Offer route: call mk47app-api and shape each reply",
+          "kind": "initiative",
+          "implements": [
+            "REQ-01",
+            "REQ-02",
+            "REQ-03",
+            "REQ-05",
+            "REQ-06",
+            "REQ-07",
+            "REQ-08",
+            "REQ-09",
+            "REQ-10",
+            "REQ-11"
+          ],
+          "files": [
+            {
+              "path": "app/api/mk47app-api/offers/route.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/offer-types.ts",
+              "action": "create"
+            },
+            {
+              "path": "tests/unit/offers-route.test.ts",
+              "action": "create"
+            }
+          ],
+          "context": {
+            "prd-sections": [
+              "requirements",
+              "messages"
+            ],
+            "spec-sections": [
+              "behaviour",
+              "interfaces",
+              "decisions",
+              "acceptance-tests"
+            ],
+            "adrs": [
+              "docs/specification/adr/adr-0001-refusal-is-an-outcome.md"
+            ],
+            "code-paths": [
+              "app/api/mk47app-api/offers/route.ts",
+              "lib/bff.ts",
+              "lib/session.ts",
+              "lib/upstream-fetch.ts"
+            ]
+          },
+          "depends_on": [
+            "TSK-W1-02"
+          ],
+          "exit": {
+            "criteria": [
+              "Every row of the reply table in interfaces has a passing case, with and without a valid server_time",
+              "The session pair is rewritten on every reply with a valid server_time, errors included",
+              "No log line holds a part, the confirmation, the attempt identity or the token",
+              "The call to mk47app-api uses the path and field formats the spec's interfaces give",
+              "Without a session the route answers 401 and calls nothing"
+            ],
+            "proof": {
+              "kind": "unit",
+              "command": "npm run test:unit -- offers-route",
+              "expected": "all cases pass"
+            }
+          }
+        },
+        {
+          "id": "TSK-W2-02",
+          "title": "Attempt rules: parts, confirmation, identity, latest time, sending and reading outcomes",
+          "kind": "initiative",
+          "implements": [
+            "REQ-01",
+            "REQ-04",
+            "REQ-05",
+            "REQ-06",
+            "REQ-07",
+            "REQ-10"
+          ],
+          "files": [
+            {
+              "path": "lib/offer-state.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/keep-by.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/record-offer.ts",
+              "action": "create"
+            },
+            {
+              "path": "tests/unit/offer-state.test.ts",
+              "action": "create"
+            },
+            {
+              "path": "tests/unit/keep-by.test.ts",
+              "action": "create"
+            },
+            {
+              "path": "tests/unit/record-offer.test.ts",
+              "action": "create"
+            },
+            {
+              "path": "components/offer/offer-session-provider.tsx",
+              "action": "modify"
+            },
+            {
+              "path": "lib/constants.ts",
+              "action": "modify"
+            }
+          ],
+          "context": {
+            "prd-sections": [
+              "requirements",
+              "messages"
+            ],
+            "spec-sections": [
+              "behaviour",
+              "interfaces",
+              "data",
+              "decisions",
+              "acceptance-tests"
+            ],
+            "adrs": [
+              "docs/specification/adr/adr-0001-refusal-is-an-outcome.md"
+            ],
+            "code-paths": [
+              "lib/offer-types.ts",
+              "lib/auth-fetch.ts",
+              "lib/server-time.ts",
+              "components/offer/offer-session-provider.tsx",
+              "lib/constants.ts",
+              "lib/session.ts"
+            ]
+          },
+          "depends_on": [
+            "TSK-W1-03",
+            "TSK-W2-01"
+          ],
+          "exit": {
+            "criteria": [
+              "An unchanged repeat keeps the identity and takes a new latest time",
+              "A change, a new confirmation or a recorded outcome ends the identity",
+              "keep_by is never later than the held time plus the time passed up to the ask plus 8 seconds",
+              "Waiting ends as a failure at 10 seconds",
+              "After INVALID_REQUEST the tick stays, and an ask with no part edited and the tick as sent sends nothing and counts as failed",
+              "The stock values, the dates and keep_by are written as the spec's interfaces give them"
+            ],
+            "proof": {
+              "kind": "unit",
+              "command": "npm run test:unit -- offer-state keep-by record-offer",
+              "expected": "all cases pass"
+            }
+          }
+        },
+        {
+          "id": "TSK-W2-03",
+          "title": "Offer screen: stating, confirming, waiting and every message",
+          "kind": "initiative",
+          "implements": [
+            "REQ-01",
+            "REQ-02",
+            "REQ-03",
+            "REQ-04",
+            "REQ-05",
+            "REQ-07",
+            "REQ-10",
+            "REQ-11"
+          ],
+          "files": [
+            {
+              "path": "components/offer/offer-form.tsx",
+              "action": "create"
+            },
+            {
+              "path": "components/offer/outcome-messages.tsx",
+              "action": "create"
+            },
+            {
+              "path": "lib/offer-messages.ts",
+              "action": "create"
+            },
+            {
+              "path": "data/locales/en/offers.json",
+              "action": "create"
+            },
+            {
+              "path": "tests/unit/offer-messages.test.ts",
+              "action": "create"
+            },
+            {
+              "path": "lib/i18n.ts",
+              "action": "modify"
+            },
+            {
+              "path": "app/(dashboard)/offers/new/page.tsx",
+              "action": "modify"
+            }
+          ],
+          "context": {
+            "prd-sections": [
+              "requirements",
+              "messages"
+            ],
+            "spec-sections": [
+              "behaviour",
+              "interfaces",
+              "data",
+              "decisions",
+              "acceptance-tests"
+            ],
+            "adrs": [],
+            "code-paths": [
+              "components/offer/offer-session-provider.tsx",
+              "lib/offer-state.ts",
+              "lib/record-offer.ts",
+              "lib/session.ts",
+              "lib/i18n.ts",
+              "app/(dashboard)/offers/new/page.tsx",
+              "app/(dashboard)/layout.tsx",
+              "docs/project-guidance/workspace-layout.md"
+            ]
+          },
+          "depends_on": [
+            "TSK-W2-02"
+          ],
+          "exit": {
+            "criteria": [
+              "Each problem code maps to its message, and MSG-01 only to outcome recorded",
+              "The parts clear after a recorded outcome and stay after any other",
+              "No screen lists or shows a recorded offer",
+              "The offer page has a header slot and a content slot as docs/project-guidance/workspace-layout.md says",
+              "The offer form's fields have autocomplete off, and both stock statements can be ticked or neither",
+              "An ask that sends nothing after INVALID_REQUEST shows MSG-05",
+              "Each date input has max=\"9999-12-31\""
+            ],
+            "proof": {
+              "kind": "unit",
+              "command": "npm run test:unit -- offer-messages && npm run build",
+              "expected": "all cases pass and the build succeeds"
+            }
+          }
+        },
+        {
+          "id": "TSK-W2-04",
+          "title": "Recording browser checks and documents",
+          "kind": "initiative",
+          "implements": [
+            "REQ-01",
+            "REQ-02",
+            "REQ-03",
+            "REQ-04",
+            "REQ-05",
+            "REQ-06",
+            "REQ-07",
+            "REQ-08",
+            "REQ-09",
+            "REQ-10",
+            "REQ-11"
+          ],
+          "files": [
+            {
+              "path": "tests/verify/record-offer.spec.ts",
+              "action": "create"
+            },
+            {
+              "path": "tests/fixtures/mk47app-api-stub.mjs",
+              "action": "modify"
+            },
+            {
+              "path": "docs/specification/product/route-map.md",
+              "action": "modify"
+            },
+            {
+              "path": "docs/specification/as-built/implementation-status.md",
+              "action": "modify"
+            },
+            {
+              "path": "tests/README.md",
+              "action": "modify"
+            },
+            {
+              "path": "README.md",
+              "action": "modify"
+            }
+          ],
+          "context": {
+            "prd-sections": [
+              "requirements",
+              "messages"
+            ],
+            "spec-sections": [
+              "behaviour",
+              "interfaces",
+              "data",
+              "decisions",
+              "acceptance-tests"
+            ],
+            "adrs": [
+              "docs/specification/adr/adr-0001-refusal-is-an-outcome.md"
+            ],
+            "code-paths": [
+              "app/api/mk47app-api/offers/route.ts",
+              "components/offer/offer-form.tsx",
+              "tests/fixtures/mk47app-api-stub.mjs",
+              "tests/README.md",
+              "docs/specification/product/route-map.md",
+              "docs/specification/as-built/implementation-status.md",
+              "README.md"
+            ]
+          },
+          "depends_on": [
+            "TSK-W1-04",
+            "TSK-W2-03"
+          ],
+          "exit": {
+            "criteria": [
+              "Every acceptance test with proof 'live' has a passing case",
+              "Browser checks show: while waiting, MSG-04 shows, the record button is disabled, the parts stay editable and one request is sent; both stock statements can be ticked and both are sent; an unreal date is sent empty and MSG-02 names it; dates entered in a day/month/year locale outside UTC are sent as the YYYY-MM-DD of those days; no date box holds a year of more than four digits; every field has autocomplete off and going back restores no value",
+              "ACT-19: screens, routes, browser storage, URLs and logs are read, and none holds or shows a recorded offer or a history",
+              "The route map lists both routes, and the as-built file matches tests/README.md"
+            ],
+            "proof": {
+              "kind": "live",
+              "command": "npm run test:verify && npm run format:check",
+              "expected": "all cases pass"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
