@@ -17,7 +17,11 @@ Once on a machine: `npx playwright install chromium`.
 ### Against the stand-in
 
 The default. `tests/fixtures/mk47app-api-stub.mjs` stands in for `mk47app-api`, built
-from the examples of contract `INIT-MK47APP-002-CTR-01` v1. It serves sign-in.
+from the examples of contract `INIT-MK47APP-002-CTR-01` v1. It serves sign-in and the
+recording of an offer, and keeps no offer.
+
+The record-offer checks type dates day first: they start the browser with the `en_GB`
+language.
 
 ```bash
 npm run test:verify
@@ -40,12 +44,13 @@ to give.
 
 ## Feature map
 
-| Feature                                        | Unit                                                                                         | Live verify                    |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------ |
-| Sign-in                                        | `tests/unit/login-route.test.ts`, `session.test.ts`, `upstream-fetch.test.ts`, `bff.test.ts` | `tests/verify/sign-in.spec.ts` |
-| Screens reachable only with a session          | `tests/unit/dashboard-guard.test.ts`                                                         | `tests/verify/sign-in.spec.ts` |
-| Return to login on a 401, with time held       | `tests/unit/auth-fetch.test.ts`                                                              | none                           |
-| English strings and key lookup (`lib/i18n.ts`) | `tests/unit/i18n.test.ts`                                                                    | none                           |
+| Feature                                        | Unit                                                                                                                          | Live verify                                                    |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Sign-in                                        | `tests/unit/login-route.test.ts`, `session.test.ts`, `upstream-fetch.test.ts`, `bff.test.ts`                                  | `tests/verify/sign-in.spec.ts`                                 |
+| Screens reachable only with a session          | `tests/unit/dashboard-guard.test.ts`                                                                                          | `tests/verify/sign-in.spec.ts`                                 |
+| Return to login on a 401, with time held       | `tests/unit/auth-fetch.test.ts`                                                                                               | none                                                           |
+| Recording an offer                             | `tests/unit/offers-route.test.ts`, `offer-state.test.ts`, `keep-by.test.ts`, `record-offer.test.ts`, `offer-messages.test.ts` | `tests/verify/record-offer.spec.ts`, against the stand-in only |
+| English strings and key lookup (`lib/i18n.ts`) | `tests/unit/i18n.test.ts`                                                                                                     | none                                                           |
 
 ## All checks
 

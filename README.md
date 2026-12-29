@@ -3,7 +3,7 @@
 The screen where the test operator signs in and records an offer for a shop. It is a
 Next.js app that calls `mk47app-api` from its server only. Nothing is deployed.
 
-Sign-in is built. Recording an offer is not built yet: see
+Sign-in and recording an offer are built: see
 [what is live](docs/specification/as-built/implementation-status.md).
 
 ## Set up
