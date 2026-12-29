@@ -17,9 +17,9 @@ model: claude-opus-5-6
 
 ## summary
 
-Round 2, at commit `e214ed6`. Recommendation: **pass**. Eight rows pass. S5 and S9 fail as should-fix: one test case contradicts contract CTR-01 on malformed dates, some screen cases sit on tasks that cannot run them, and two callouts are out of date.
+Round 3, at commit `8c060fd`. Recommendation: **pass**. Nine rows pass. S9 fails as should-fix: one pointer in the spec names the wrong file, and one test case is given to a browser task that does not meet its starting state.
 
-All three findings of round 1 are resolved. The product-boundary finding (S10) is closed by the owner's recorded answer to Q6: after an invalid request the tick stays, and asking again with nothing changed sends nothing.
+All three findings of round 2 are resolved: the date case follows contract CTR-01, the screen cases sit on the browser tasks, and the two callouts are right.
 
 Access control, untrusted input, secrets, personal data and logging are specified and have cases. Added packages are not listed by name or version, so they fall to the review of TSK-W1-01 and TSK-W1-04.
 
@@ -27,25 +27,25 @@ Access control, untrusted input, secrets, personal data and logging are specifie
 
 | Row | Verdict | Severity | Quote | Why |
 |---|---|---|---|---|
-| S1 | PASS | none | After INVALID_REQUEST the parts and the tick stay (SDC-06). (`docs/spec/INIT-MK47APP-002/spec.md`) | Each REQ has behaviour, tasks and cases that do what it says. The one change of behaviour since round 1 is built by TSK-W2-02 and TSK-W2-03 and has cases TCS-056, TCS-057 and TCS-076 to TCS-082. The lost-reply miss of REQ-05 is the one the owner accepted (SLD-02). |
-| S2 | PASS | none | There is no existing application code. (`docs/spec/INIT-MK47APP-002/spec.md`) | Agrees with the grounding report and the repo's files. All eleven REQs are in, GRI-02 to GRI-06 are resolved, and Q1 of the grounding is met by BEH-08. |
-| S3 | PASS | none | `while_stock_lasts` (the offer lasts while stock lasts) and `held_until_end_date` (the shop holds the item in stock until the end date), neither one repeated (`docs/spec/INIT-MK47APP-002/spec.md`) | Compared with contract.md and openapi.yaml of CTR-01 v1: paths, fields, stock values, parts, problem codes, statuses and the 8 and 10 second limits agree. The one disagreement is in a test case (S5). |
-| S4 | PASS | none | Chosen option: "A refusal is an outcome", because it carries every problem and leaves the error shape unchanged. (`docs/specification/adr/adr-0001-refusal-is-an-outcome.md`) | All eight decisions scored. Both ADR options meet the PRD and CTR-01 and differ at run time in status and body; no earlier ADR exists. SDC-06 is now the owner's answer and is local to one screen and route, so spec-only is right. None is deferred. |
-| S5 | FAIL | should-fix | The stand-in answers INVALID_REQUEST to a date that is not YYYY-MM-DD. (`docs/spec/INIT-MK47APP-002/test-cases.md`) | Finding 1. The other cases assert outcomes at the route, the stand-in or the screen, and the negative paths of BEH-01 to BEH-11 have cases. |
-| S6 | PASS | none | two flags that an edit to a part clears (`docs/spec/INIT-MK47APP-002/spec.md`) | The only new data is two flags in the open page's memory. Offers stay in that memory only; the token is in an httpOnly session cookie; parts, password and token stay out of logs. |
-| S7 | PASS | none | npm run test:unit -- login-route auth-fetch dashboard-guard (`docs/spec/INIT-MK47APP-002/manifest.yaml`) | Wave 1 needs nothing from wave 2, each task has a runnable proof, a stand-in replaces mk47app-api, and wave 2 ends in browser checks of recording. The case-to-task gap is scored in S9. |
-| S8 | PASS | none | The signed contract is the authority; the values a builder needs are repeated here. (`docs/spec/INIT-MK47APP-002/spec.md`) | The paths, stock values and formats are now in interfaces, and the tasks that need them load interfaces and acceptance-tests. |
-| S9 | FAIL | should-fix | open for the owner, point 3 of the spec (`docs/spec/INIT-MK47APP-002/spec.md`) | Findings 2 and 3. All four points of round 1 are fixed; these are new. |
-| S10 | PASS | none | The signed PRD states nothing about an invalid request. (`docs/spec/INIT-MK47APP-002/spec.md`) | The round 1 finding is closed: Q6 now records the owner's answer, no confirmation is dropped without a changed part, and MSG-05 is the message CTR-01 names. No MSG-04 shows on a blocked ask, unlike the wording of JRN-03 step 3; REQ-04 asks for MSG-04 only while the outcome is not yet known, and here it is known at once. The spec puts this to the owner (points 4 and 5). |
+| S1 | PASS | none | The date box only allows four-digit years (SDC-09) (`docs/spec/INIT-MK47APP-002/spec.md`) | Each REQ has behaviour, tasks and cases that do what it says. The new date limit is built by TSK-W2-03, checked in a browser by TSK-W2-04 and asserted by ACT-28 and TCS-083. The lost-reply miss of REQ-05 is the one the owner accepted (SLD-02). |
+| S2 | PASS | none | There is no existing application code. (`docs/spec/INIT-MK47APP-002/spec.md`) | Agrees with the grounding report and the repo's files. All eleven REQs are in and GRI-02 to GRI-06 are resolved. |
+| S3 | PASS | none | mk47app-api counts a string that is not a real date in this form as not stated (`MISSING_PART`), and answers `INVALID_REQUEST` only for a value that is not a string (`docs/spec/INIT-MK47APP-002/spec.md`) | Compared with contract.md and openapi.yaml of CTR-01 v1: paths, fields, stock values, parts, problem codes, statuses and the 8 and 10 second limits agree, and the date rule is now stated as the contract has it. |
+| S4 | PASS | none | It is local to the offer form and easily changed. (`docs/spec/INIT-MK47APP-002/spec.md`) | All nine decisions scored. SDC-09 is the owner's answer to Q7, local and easy to reverse, so spec-only is right. Both options of the one ADR meet the PRD and CTR-01 and differ at run time in status and body; no earlier ADR exists. None is deferred. |
+| S5 | PASS | none | it answers 422 MISSING_PART with that date's part, not INVALID_REQUEST (`docs/spec/INIT-MK47APP-002/test-cases.md`) | TCS-075 now follows CTR-01 and TCS-085 covers a date that is not a string. The cases assert outcomes at the route, the stand-in or the screen, and the negative paths of BEH-01 to BEH-11 have cases. |
+| S6 | PASS | none | No offer part, confirmation or attempt identity goes into a URL, cookie, browser storage or log. (`docs/spec/INIT-MK47APP-002/spec.md`) | Unchanged since round 2. Offers stay in the open page's memory; the token is in an httpOnly session cookie; there is no database. |
+| S7 | PASS | none | npm run test:verify && npm run format:check (`docs/spec/INIT-MK47APP-002/manifest.yaml`) | Wave 1 needs nothing from wave 2, each task has a runnable proof, a stand-in replaces mk47app-api, and each wave ends in browser checks. |
+| S8 | PASS | none | The signed contract is the authority; the values a builder needs are repeated here. (`docs/spec/INIT-MK47APP-002/spec.md`) | TSK-W1-04 now loads the data section and TSK-W2-04 the decisions section, which their new browser checks need. |
+| S9 | FAIL | should-fix | the `review` record in this spec's work-manifest, `manifest.yaml` (`docs/spec/INIT-MK47APP-002/spec.md`) | Findings 1 and 2, both new. The round 2 findings are fixed. Cases, coverage, acceptance tests, decisions, traces and assumptions were compared by script across the papers and agree. |
+| S10 | PASS | none | was not listed to the owner as a limit (`docs/spec/INIT-MK47APP-002/spec.md`) | The date limit and the behaviour after an invalid request are the owner's recorded answers (Q7, Q6). The owner accepted the five listed limits. The one reading not listed to them is stated openly. |
 
 ## recommendation
 
-**pass** — no critical row fails. The should-fix findings are best fixed before the spec gate.
+**pass** — no critical row fails. The two S9 findings are small and best fixed before the spec gate.
 
-1. (S5) TCS-075 (test-cases.md lines 244-248) contradicts CTR-01. It has the stand-in answer INVALID_REQUEST to dates such as 05/01/2027 and expects the route to answer 422. CTR-01 says of start_date and end_date: 'absent or any other string counts as not stated', and only a value that is not a string is INVALID_REQUEST. The real reply is 422 MISSING_PART with the date's part, so the route answers 200 refused and the screen shows MSG-02 naming the date. The route's code is right either way, so the build does not go wrong, but the case would put a false reply into the shared stand-in and would fail against mk47app-api. Fix: the stand-in answers MISSING_PART for that date, and the case expects 200 refused with that part. The spec's field table (spec.md line 131) should say the same in a few words.
-2. (S9) Cases that need a screen are given only to tasks whose proof cannot run one. TCS-001, TCS-006, TCS-067, TCS-068 and TCS-069 name TSK-W1-02 or TSK-W1-03, whose proofs are unit tests of the routes, session, authFetch and layout guard; the browser task TSK-W1-04 has only TCS-002 and an exit criterion for ACT-16 alone. TCS-030, TCS-031, TCS-038, TCS-062 and TCS-073 name TSK-W2-02 or TSK-W2-03; the only test file of TSK-W2-03 is offer-messages.test.ts, and TSK-W2-04 must pass only the live acceptance tests. So the disabled record button, the date inputs and the autocomplete setting could be left untested with every proof passing. Fix: add these cases to TSK-W1-04 and TSK-W2-04, or add screen tests to TSK-W1-03 and TSK-W2-03.
-3. (S9) Two callouts in the spec's manifest are out of date. Line 398 sends the owner to point 3 for unticking and ticking again after a lost reply, but that is point 2 of 'Open for the owner'. Lines 421-425 say test-cases.md is still the round 1 paper; it is on round 2. Signing the gate accepts the callouts, so they should be right.
-4. (S10) No row fails as critical, so the rows derive pass. The five points under 'Open for the owner' are still unanswered and are the owner's to settle before the spec gate.
+1. (S9) spec.md line 22 sends the reader to the wrong file. It says the owner's sign-off is in 'the `review` record in this spec's work-manifest, `manifest.yaml`'. manifest.yaml has no review record; the record is in the manifest section of spec.md itself (line 998). A signer who follows the pointer finds no evidence that the limits were accepted. Fix: say 'the `review` record in this spec's own manifest section'.
+2. (S9) TCS-020 (test-cases.md lines 182-186) is newly given to the browser task TSK-W2-04, but its starting state does not arise there. It needs an open page with parts stated and no held time. By the spec, a successful sign-in always brings a valid server_time, and a load whose time cannot be measured goes to login before any part can be stated. TSK-W2-02 proves the rule as a unit test. Fix: take TSK-W2-04 off TCS-020, or say that the browser check removes the time from the console's own replies.
+3. (S10) For the owner at the sign-off: one reading in SDC-06 was not listed to them. After a refused ticked sending, asking with the tick off is sent as an ask without agreement (MSG-06); after a refused unticked sending, ticking and asking sends. The spec says this openly in 'Not among the listed limits'.
+4. (S5) For the builder of TSK-W2-03: a browser's own form checks can stop a form that holds a half-entered or unreal date before anything is sent. TCS-031 expects the ask to be sent with an empty date and MSG-02 shown, so the offer form must not rely on those checks. No change to the papers is needed.
 
 ## manifest
 
@@ -57,6 +57,7 @@ Access control, untrusted input, secrets, personal data and logging are specifie
     "docs/spec/INIT-MK47APP-002/test-cases.md",
     "docs/spec/INIT-MK47APP-002/manifest.yaml",
     "docs/spec/INIT-MK47APP-002/questions.md",
+    "docs/spec/INIT-MK47APP-002/decisions.md",
     "docs/spec/INIT-MK47APP-002/review.md",
     "docs/specification/adr/adr-0001-refusal-is-an-outcome.md",
     "docs/grounding/INIT-MK47APP-002/report.md",
@@ -70,6 +71,7 @@ Access control, untrusted input, secrets, personal data and logging are specifie
     "constitution/nextjs-bff-server-auth.mdc",
     "constitution/nextjs-bff-route-handlers.mdc",
     "constitution/testing-verify-flows.mdc",
+    "constitution/client-forms-patterns.mdc",
     ".claude/skills/review-spec/SKILL.md",
     ".claude/skills/review-spec/references/spec-checks.md",
     "prayog-skills/references/next-step.md",
@@ -84,28 +86,28 @@ Access control, untrusted input, secrets, personal data and logging are specifie
       "artifact": "spec",
       "repo": "mk47app/mk47app-console",
       "path": "docs/spec/INIT-MK47APP-002/spec.md",
-      "commit": "e214ed600cae57a96949d26c0c5fa6e219e74aab",
+      "commit": "8c060fd4df312ca2563c1c878d926454e1bbaa95",
       "status": "unsigned"
     },
     {
       "artifact": "test-cases",
       "repo": "mk47app/mk47app-console",
       "path": "docs/spec/INIT-MK47APP-002/test-cases.md",
-      "commit": "e214ed600cae57a96949d26c0c5fa6e219e74aab",
+      "commit": "8c060fd4df312ca2563c1c878d926454e1bbaa95",
       "status": "unsigned"
     },
     {
       "artifact": "work-manifest",
       "repo": "mk47app/mk47app-console",
       "path": "docs/spec/INIT-MK47APP-002/manifest.yaml",
-      "commit": "e214ed600cae57a96949d26c0c5fa6e219e74aab",
+      "commit": "8c060fd4df312ca2563c1c878d926454e1bbaa95",
       "status": "unsigned"
     },
     {
       "artifact": "grounding-report",
       "repo": "mk47app/mk47app-console",
       "path": "docs/grounding/INIT-MK47APP-002/report.md",
-      "commit": "e214ed600cae57a96949d26c0c5fa6e219e74aab",
+      "commit": "8c060fd4df312ca2563c1c878d926454e1bbaa95",
       "status": "unsigned"
     },
     {
@@ -127,22 +129,22 @@ Access control, untrusted input, secrets, personal data and logging are specifie
     {
       "source": "spec",
       "what": "the spec is this lane's own input and is not on the integration branch",
-      "effect": "this review holds for commit e214ed6 only"
+      "effect": "this review holds for commit 8c060fd only"
     },
     {
       "source": "test-cases",
       "what": "the test-cases is this lane's own input and is not on the integration branch",
-      "effect": "this review holds for commit e214ed6 only"
+      "effect": "this review holds for commit 8c060fd only"
     },
     {
       "source": "work-manifest",
       "what": "the work-manifest is this lane's own input and is not on the integration branch",
-      "effect": "this review holds for commit e214ed6 only"
+      "effect": "this review holds for commit 8c060fd only"
     },
     {
       "source": "grounding-report",
       "what": "the grounding-report is this lane's own input and is not on the integration branch",
-      "effect": "this review holds for commit e214ed6 only"
+      "effect": "this review holds for commit 8c060fd only"
     },
     {
       "source": "contract",
@@ -151,20 +153,20 @@ Access control, untrusted input, secrets, personal data and logging are specifie
     },
     {
       "source": "questions",
-      "ref": "Q6",
-      "what": "the owner's answer to Q6 reached the spec through the coordinator's message; this run has only the recorded answer and could not confirm it with the owner",
-      "effect": "S10 passes on the record that the owner gave it; the owner sees it again at the sign-off"
+      "ref": "Q6, Q7",
+      "what": "the owner's answers to Q6 and Q7, the six confirmations and the acceptance of the five limits reached the papers through the coordinator's messages; the runtime also copied into this run some of the user's messages to that session, and their words match the recorded replies, but this run did not see what was put to the owner",
+      "effect": "S4 and S10 pass on the record that the owner gave these answers"
     },
     {
       "source": "judge",
-      "what": "besides the brief, the runtime put in context the reviewer's role text, CLAUDE.md in the folder above the repos, the user's own instruction files and memory index, permission rules, a note on how to deliver the report, and two messages of the user to the coordinator, one asking that the API spec refuse dates not in the contract's format",
-      "effect": "no verdict rests on them; finding 1 rests on CTR-01"
+      "what": "besides the brief, the runtime put in context the reviewer's role text, CLAUDE.md in the folder above the repos, the user's own instruction files and memory index, permission rules, a note on how to deliver the report, and five messages of the user to the coordinator",
+      "effect": "no verdict rests on them; the messages were used only for the comparison in the callout on Q6 and Q7"
     }
   ],
   "rows": {
     "S1": {
       "verdict": "PASS",
-      "quote": "After INVALID_REQUEST the parts and the tick stay (SDC-06).",
+      "quote": "The date box only allows four-digit years (SDC-09)",
       "source": "docs/spec/INIT-MK47APP-002/spec.md",
       "severity": "none"
     },
@@ -176,14 +178,14 @@ Access control, untrusted input, secrets, personal data and logging are specifie
     },
     "S3": {
       "verdict": "PASS",
-      "quote": "`while_stock_lasts` (the offer lasts while stock lasts) and `held_until_end_date` (the shop holds the item in stock until the end date), neither one repeated",
+      "quote": "mk47app-api counts a string that is not a real date in this form as not stated (`MISSING_PART`), and answers `INVALID_REQUEST` only for a value that is not a string",
       "source": "docs/spec/INIT-MK47APP-002/spec.md",
       "severity": "none"
     },
     "S4": {
       "verdict": "PASS",
-      "quote": "Chosen option: \"A refusal is an outcome\", because it carries every problem and leaves the error shape unchanged.",
-      "source": "docs/specification/adr/adr-0001-refusal-is-an-outcome.md",
+      "quote": "It is local to the offer form and easily changed.",
+      "source": "docs/spec/INIT-MK47APP-002/spec.md",
       "severity": "none",
       "covers": [
         "SDC-01",
@@ -193,24 +195,25 @@ Access control, untrusted input, secrets, personal data and logging are specifie
         "SDC-05",
         "SDC-06",
         "SDC-07",
-        "SDC-08"
+        "SDC-08",
+        "SDC-09"
       ]
     },
     "S5": {
-      "verdict": "FAIL",
-      "quote": "The stand-in answers INVALID_REQUEST to a date that is not YYYY-MM-DD.",
+      "verdict": "PASS",
+      "quote": "it answers 422 MISSING_PART with that date's part, not INVALID_REQUEST",
       "source": "docs/spec/INIT-MK47APP-002/test-cases.md",
-      "severity": "should-fix"
+      "severity": "none"
     },
     "S6": {
       "verdict": "PASS",
-      "quote": "two flags that an edit to a part clears",
+      "quote": "No offer part, confirmation or attempt identity goes into a URL, cookie, browser storage or log.",
       "source": "docs/spec/INIT-MK47APP-002/spec.md",
       "severity": "none"
     },
     "S7": {
       "verdict": "PASS",
-      "quote": "npm run test:unit -- login-route auth-fetch dashboard-guard",
+      "quote": "npm run test:verify && npm run format:check",
       "source": "docs/spec/INIT-MK47APP-002/manifest.yaml",
       "severity": "none"
     },
@@ -222,13 +225,13 @@ Access control, untrusted input, secrets, personal data and logging are specifie
     },
     "S9": {
       "verdict": "FAIL",
-      "quote": "open for the owner, point 3 of the spec",
+      "quote": "the `review` record in this spec's work-manifest, `manifest.yaml`",
       "source": "docs/spec/INIT-MK47APP-002/spec.md",
       "severity": "should-fix"
     },
     "S10": {
       "verdict": "PASS",
-      "quote": "The signed PRD states nothing about an invalid request.",
+      "quote": "was not listed to the owner as a limit",
       "source": "docs/spec/INIT-MK47APP-002/spec.md",
       "severity": "none"
     }
@@ -239,30 +242,30 @@ Access control, untrusted input, secrets, personal data and logging are specifie
       {
         "id": "1",
         "rows": [
-          "S5"
+          "S9"
         ],
-        "text": "TCS-075 (test-cases.md lines 244-248) contradicts CTR-01. It has the stand-in answer INVALID_REQUEST to dates such as 05/01/2027 and expects the route to answer 422. CTR-01 says of start_date and end_date: 'absent or any other string counts as not stated', and only a value that is not a string is INVALID_REQUEST. The real reply is 422 MISSING_PART with the date's part, so the route answers 200 refused and the screen shows MSG-02 naming the date. The route's code is right either way, so the build does not go wrong, but the case would put a false reply into the shared stand-in and would fail against mk47app-api. Fix: the stand-in answers MISSING_PART for that date, and the case expects 200 refused with that part. The spec's field table (spec.md line 131) should say the same in a few words."
+        "text": "spec.md line 22 sends the reader to the wrong file. It says the owner's sign-off is in 'the `review` record in this spec's work-manifest, `manifest.yaml`'. manifest.yaml has no review record; the record is in the manifest section of spec.md itself (line 998). A signer who follows the pointer finds no evidence that the limits were accepted. Fix: say 'the `review` record in this spec's own manifest section'."
       },
       {
         "id": "2",
         "rows": [
           "S9"
         ],
-        "text": "Cases that need a screen are given only to tasks whose proof cannot run one. TCS-001, TCS-006, TCS-067, TCS-068 and TCS-069 name TSK-W1-02 or TSK-W1-03, whose proofs are unit tests of the routes, session, authFetch and layout guard; the browser task TSK-W1-04 has only TCS-002 and an exit criterion for ACT-16 alone. TCS-030, TCS-031, TCS-038, TCS-062 and TCS-073 name TSK-W2-02 or TSK-W2-03; the only test file of TSK-W2-03 is offer-messages.test.ts, and TSK-W2-04 must pass only the live acceptance tests. So the disabled record button, the date inputs and the autocomplete setting could be left untested with every proof passing. Fix: add these cases to TSK-W1-04 and TSK-W2-04, or add screen tests to TSK-W1-03 and TSK-W2-03."
+        "text": "TCS-020 (test-cases.md lines 182-186) is newly given to the browser task TSK-W2-04, but its starting state does not arise there. It needs an open page with parts stated and no held time. By the spec, a successful sign-in always brings a valid server_time, and a load whose time cannot be measured goes to login before any part can be stated. TSK-W2-02 proves the rule as a unit test. Fix: take TSK-W2-04 off TCS-020, or say that the browser check removes the time from the console's own replies."
       },
       {
         "id": "3",
         "rows": [
-          "S9"
+          "S10"
         ],
-        "text": "Two callouts in the spec's manifest are out of date. Line 398 sends the owner to point 3 for unticking and ticking again after a lost reply, but that is point 2 of 'Open for the owner'. Lines 421-425 say test-cases.md is still the round 1 paper; it is on round 2. Signing the gate accepts the callouts, so they should be right."
+        "text": "For the owner at the sign-off: one reading in SDC-06 was not listed to them. After a refused ticked sending, asking with the tick off is sent as an ask without agreement (MSG-06); after a refused unticked sending, ticking and asking sends. The spec says this openly in 'Not among the listed limits'."
       },
       {
         "id": "4",
         "rows": [
-          "S10"
+          "S5"
         ],
-        "text": "No row fails as critical, so the rows derive pass. The five points under 'Open for the owner' are still unanswered and are the owner's to settle before the spec gate."
+        "text": "For the builder of TSK-W2-03: a browser's own form checks can stop a form that holds a half-entered or unreal date before anything is sent. TCS-031 expects the ask to be sent with an empty date and MSG-02 shown, so the offer form must not rely on those checks. No change to the papers is needed."
       }
     ]
   },
@@ -271,7 +274,7 @@ Access control, untrusted input, secrets, personal data and logging are specifie
     "brief": "Run /review-spec INIT-MK47APP-002 in the repo at /home/manojkumar/projects/mk47app/mk47app-console. Read only the files your read scope allows; you have no other context.",
     "at": "/home/manojkumar/projects/mk47app/mk47app-console"
   },
-  "round": 2,
+  "round": 3,
   "history": [
     {
       "round": 1,
@@ -281,23 +284,26 @@ Access control, untrusted input, secrets, personal data and logging are specifie
         "S9",
         "S10"
       ]
+    },
+    {
+      "round": 2,
+      "action": "pass",
+      "failed": [
+        "S5",
+        "S9"
+      ]
     }
   ],
   "carried": [
     {
-      "row": "S8",
+      "row": "S5",
       "status": "resolved",
-      "quote": "The signed contract is the authority; the values a builder needs are repeated here."
+      "quote": "it answers 422 MISSING_PART with that date's part, not INVALID_REQUEST"
     },
     {
       "row": "S9",
       "status": "resolved",
-      "quote": "**TCS-008 — Caller-supplied token is not a sign-in** (negative, BEH-08; TSK-W2-01)"
-    },
-    {
-      "row": "S10",
-      "status": "resolved",
-      "quote": "The screen shows MSG-05, sends nothing by itself and keeps the parts, the tick and the identity."
+      "quote": "Browser checks show: a successful sign-in reaches the offer screen"
     }
   ],
   "escalation": null,
