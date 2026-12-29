@@ -971,6 +971,12 @@ The task list, files, context and proofs are in `manifest.yaml`.
       "if_false": "the existing code has to be assessed for impact"
     }
   ],
+  "review": {
+    "cycle": 1,
+    "status": "resolved",
+    "entries": [],
+    "comments": "The owner's reply, verbatim: 'Yes, open the API spec pull request. I confirm the six console answers and accept the listed limits. I have reviewed the console spec; comment: fix the three review findings before the build. Open the console pull request once its review passes.' The limits shown to the owner as accepted by confirming: (1) if a reply is lost and they reload or close the page then enter the offer again, it is saved twice; (2) the same if they untick and retick the agreement after a lost reply; (3) in a rare fault case the screen may never confirm an offer that was saved, and if they then change something and record again both are kept; (4) after a 'request is broken' reply only editing a detail lets them try again, reticking does not; (5) no 'please wait' shows. The three findings shown as open: one test expects the wrong reply for a badly formed date; some screen tests sit on tasks that cannot run them; two notes in the spec are out of date. The reply was relayed by the coordinator session; this run did not see the chat."
+  },
   "handoff": {
     "stage": "write-spec",
     "outcome": "pass"

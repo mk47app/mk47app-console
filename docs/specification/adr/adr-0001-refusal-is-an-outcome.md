@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-28
 concern: cross-cutting-convention
 decision-makers: tech-lead
@@ -70,5 +70,6 @@ all of them, and MSG-01 is shown only for `outcome` equal to `recorded`, never f
 ## More Information
 
 CTR-01 v1; REQ-02, REQ-03, REQ-07, REQ-11; spec decision SDC-02; spec questions log Q2. The answer to Q2 was given
-by someone acting for the tech lead, so this record stays `proposed` until the owner has seen it. No earlier ADR
+by someone acting for the tech lead; the owner confirmed it at /resolve-spec (spec decision packet Q3), so this
+record is `accepted`. No earlier ADR
 exists in this repo.
