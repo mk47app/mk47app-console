@@ -159,6 +159,7 @@ None.
     "constitution/testing-verify-flows.mdc",
     "constitution/typescript-react-style.mdc",
     ".harness/profile.yaml",
+    ".github/prayog/policy.json",
     ".env.example",
     ".prettierrc",
     "data/locales/en/common.json",
