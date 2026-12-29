@@ -44,13 +44,13 @@ to give.
 
 ## Feature map
 
-| Feature                                        | Unit                                                                                                                          | Live verify                                                    |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Sign-in                                        | `tests/unit/login-route.test.ts`, `session.test.ts`, `upstream-fetch.test.ts`, `bff.test.ts`                                  | `tests/verify/sign-in.spec.ts`                                 |
-| Screens reachable only with a session          | `tests/unit/dashboard-guard.test.ts`                                                                                          | `tests/verify/sign-in.spec.ts`                                 |
-| Return to login on a 401, with time held       | `tests/unit/auth-fetch.test.ts`                                                                                               | none                                                           |
-| Recording an offer                             | `tests/unit/offers-route.test.ts`, `offer-state.test.ts`, `keep-by.test.ts`, `record-offer.test.ts`, `offer-messages.test.ts` | `tests/verify/record-offer.spec.ts`, against the stand-in only |
-| English strings and key lookup (`lib/i18n.ts`) | `tests/unit/i18n.test.ts`                                                                                                     | none                                                           |
+| Feature                                        | Unit                                                                                                                          | Live verify                                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Sign-in                                        | `tests/unit/login-route.test.ts`, `session.test.ts`, `upstream-fetch.test.ts`, `bff.test.ts`                                  | `tests/verify/sign-in.spec.ts`                                                            |
+| Screens reachable only with a session          | `tests/unit/dashboard-guard.test.ts`                                                                                          | `tests/verify/sign-in.spec.ts`                                                            |
+| Return to login on a 401, with time held       | `tests/unit/auth-fetch.test.ts`                                                                                               | `tests/verify/record-offer.spec.ts`, for a 401 while recording, against the stand-in only |
+| Recording an offer                             | `tests/unit/offers-route.test.ts`, `offer-state.test.ts`, `keep-by.test.ts`, `record-offer.test.ts`, `offer-messages.test.ts` | `tests/verify/record-offer.spec.ts`, against the stand-in only                            |
+| English strings and key lookup (`lib/i18n.ts`) | `tests/unit/i18n.test.ts`                                                                                                     | none                                                                                      |
 
 ## All checks
 

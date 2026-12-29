@@ -2,13 +2,13 @@
 
 Nothing is deployed.
 
-| Feature                                                 | Status | Unit                                                                                                               | Live verify                                       |
-| ------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
-| Sign-in (REQ-08)                                        | Built  | `login-route.test.ts`, `session.test.ts`, `upstream-fetch.test.ts`, `bff.test.ts`                                  | `sign-in.spec.ts`                                 |
-| Screens reachable only with a session                   | Built  | `dashboard-guard.test.ts`                                                                                          | `sign-in.spec.ts`                                 |
-| Return to login on a 401, with time held                | Built  | `auth-fetch.test.ts`                                                                                               | none                                              |
-| English strings and key lookup                          | Built  | `i18n.test.ts`                                                                                                     | none                                              |
-| Recording an offer (REQ-01 to REQ-07, REQ-09 to REQ-11) | Built  | `offers-route.test.ts`, `offer-state.test.ts`, `keep-by.test.ts`, `record-offer.test.ts`, `offer-messages.test.ts` | `record-offer.spec.ts`, against the stand-in only |
+| Feature                                                 | Status | Unit                                                                                                               | Live verify                                                                  |
+| ------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Sign-in (REQ-08)                                        | Built  | `login-route.test.ts`, `session.test.ts`, `upstream-fetch.test.ts`, `bff.test.ts`                                  | `sign-in.spec.ts`                                                            |
+| Screens reachable only with a session                   | Built  | `dashboard-guard.test.ts`                                                                                          | `sign-in.spec.ts`                                                            |
+| Return to login on a 401, with time held                | Built  | `auth-fetch.test.ts`                                                                                               | `record-offer.spec.ts`, for a 401 while recording, against the stand-in only |
+| English strings and key lookup                          | Built  | `i18n.test.ts`                                                                                                     | none                                                                         |
+| Recording an offer (REQ-01 to REQ-07, REQ-09 to REQ-11) | Built  | `offers-route.test.ts`, `offer-state.test.ts`, `keep-by.test.ts`, `record-offer.test.ts`, `offer-messages.test.ts` | `record-offer.spec.ts`, against the stand-in only                            |
 
 ## Testing harness
 

@@ -37,6 +37,12 @@ interface Offer {
   stock_statements: Stock[];
 }
 
+/** The wording of each stock statement as TCS-073 states it, not as the locale file has it. */
+const STOCK_WORDINGS: Record<Stock, string> = {
+  while_stock_lasts: "the offer lasts while stock lasts",
+  held_until_end_date: "the shop holds the item in stock until the end date",
+};
+
 /** Offer O1 of the test cases. */
 const O1: Offer = {
   shop: "Test Shop",
@@ -462,6 +468,9 @@ test("TCS-038: while waiting one request is sent and the parts stay editable", a
 
   await expect(submitButton(page)).toBeDisabled();
   for (const part of TEXT_PARTS) await expect(box(page, part)).toBeEditable();
+  for (const statement of Object.keys(offers.stock) as Stock[]) {
+    await expect(stockBox(page, statement)).toBeEnabled();
+  }
   await submitButton(page).click({ force: true });
   await submitButton(page).dispatchEvent("click");
   await box(page, "shop").press("Enter");
@@ -721,6 +730,8 @@ test("TCS-059: ACT-19 nothing recorded is shown, kept or logged", async ({ page,
       storage: await readableByScripts(page),
       cookies: JSON.stringify(await context.cookies(OWN_ORIGIN)).replaceAll(TOKEN, ""),
       browserConsole: consoleLines.join("\n"),
+      // Read before any load: a list held in the page's memory is gone after one.
+      "open screen": (await page.locator("body").innerText()) + page.url(),
     };
     for (const path of ["/", "/login", "/offers/new", "/offers", ROUTE]) {
       const response = await page.goto(`${OWN_ORIGIN}${path}`, { waitUntil: "networkidle" });
@@ -800,12 +811,8 @@ test.describe("in a day/month/year locale outside UTC", () => {
   for (const statement of Object.keys(offers.stock) as Stock[]) {
     test(`TCS-073: ACT-27 values go in the contract's forms, ${statement}`, async ({ page }) => {
       await signIn(page);
-      await state(page, {
-        ...O1,
-        start_date: "",
-        end_date: "",
-        stock_statements: [statement],
-      });
+      await state(page, { ...O1, start_date: "", end_date: "", stock_statements: [] }, false);
+      await page.getByLabel(STOCK_WORDINGS[statement]).check();
       // Entering the dates is an edit, so the agreement is given after them.
       expect(await typeDate(page, box(page, "start_date"), "05032031")).toBe("2031-03-05");
       expect(await typeDate(page, box(page, "end_date"), "25042031")).toBe("2031-04-25");
