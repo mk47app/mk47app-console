@@ -236,17 +236,30 @@ describe("the time of an ask", () => {
     expect(sent().keep_by).toBe("2027-01-04T11:00:13Z");
   });
 
-  it.each([200, 422, 503, 500, 401])(
-    "TCS-013: keeps measuring from the held time after a %i without x-server-time",
-    async (status) => {
+  it.each([
+    ["a recorded reply", 200, RECORDED],
+    ["a refusal", 200, { outcome: "refused", problems: [{ code: "UNKNOWN_SHOP" }] }],
+    ["a 200 refusal naming no problem", 200, { outcome: "refused", problems: [] }],
+    ["a 422", 422, {}],
+    ["a 503", 503, {}],
+    ["a 500", 500, {}],
+    ["a 401", 401, {}],
+  ])(
+    "TCS-013: keeps measuring from the held time after %s without x-server-time",
+    async (_name, status, body) => {
       const session = stated();
       const before = session.heldTime();
-      answer(status, status === 200 ? { outcome: "refused", problems: [] } : {});
+      answer(status, body);
+      await ask(session);
+      await vi.advanceTimersByTimeAsync(2_000);
+      // An edit, so that the ask after a 422 is not blocked.
+      session.offer.setText("shop", "Another Shop");
 
       await ask(session);
 
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
       expect(session.heldTime()).toBe(before);
+      expect(sent().keep_by).toBe("2027-01-04T10:00:10Z");
     },
   );
 
@@ -355,6 +368,7 @@ describe("reading the reply", () => {
       expect(kept(session)).toEqual(before);
       await ask(session);
 
+      expect(fetchMock).toHaveBeenCalledTimes(2);
       expect(sent().attempt_id).toBe(sent(0).attempt_id);
     },
   );
@@ -392,6 +406,7 @@ describe("reading the reply", () => {
     expect(kept(session)).toEqual(before);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await ask(session);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(sent().attempt_id).toBe(sent(0).attempt_id);
   });
 
@@ -410,6 +425,7 @@ describe("reading the reply", () => {
       answer(200, RECORDED);
       await ask(session);
 
+      expect(fetchMock).toHaveBeenCalledTimes(2);
       expect(sent().attempt_id).toBe(sent(0).attempt_id);
     },
   );
@@ -503,6 +519,7 @@ describe("waiting", () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
     answer(200, RECORDED);
     await ask(session);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(sent().attempt_id).toBe(sent(0).attempt_id);
   });
 
