@@ -21,7 +21,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 
 ### Sign-in and access (REQ-08, REQ-09)
 
-**TCS-001 — Sign-in succeeds** (happy, CTR-01; TSK-W1-03)
+**TCS-001 — Sign-in succeeds** (happy, CTR-01; TSK-W1-03, TSK-W1-04)
 
 - Given: No session. The stand-in answers login with 200, a token and a valid server_time S.
 - When: The operator enters the username and password on the login screen and submits.
@@ -33,13 +33,13 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 - When: The operator signs in twice in a browser.
 - Then: Each time MSG-07 is shown (this person cannot record an offer; ask the local operator to record it), the login form stays, no session is set and the offer screen is not reached. The route answers 401 and then 502, each with a body of the form { error }.
 
-**TCS-003 — Sign-in reply that is not a success** (negative, CTR-01; TSK-W1-02, TSK-W1-03)
+**TCS-003 — Sign-in reply that is not a success** (negative, CTR-01; TSK-W1-02, TSK-W1-03, TSK-W1-04)
 
 - Given: No session. The stand-in answers login, one run each, with: 200 without a token; 200 without server_time; 200 with a server_time that is not valid; 403; 422 with INVALID_REQUEST; 500.
 - When: POST /api/auth/login is called and the login screen shows the outcome.
 - Then: Each run: the route answers 502 { error } (never 422), sets no session, and the screen shows MSG-07.
 
-**TCS-004 — Sign-in unreachable or too slow** (negative, CTR-01; TSK-W1-03)
+**TCS-004 — Sign-in unreachable or too slow** (negative, CTR-01; TSK-W1-03, TSK-W1-04)
 
 - Given: No session. In one run mk47app-api is unreachable; in the other it sends no reply.
 - When: POST /api/auth/login is called; time is advanced past 10 seconds in the second run.
@@ -51,7 +51,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 - When: POST /api/auth/login is called with a body that is not JSON.
 - Then: The route answers 400 { error }, the stand-in receives no call and no session is set.
 
-**TCS-006 — Sign-in with empty fields** (negative, CTR-01; TSK-W1-03)
+**TCS-006 — Sign-in with empty fields** (negative, CTR-01; TSK-W1-03, TSK-W1-04)
 
 - Given: No session. The stand-in refuses a login whose username or password is empty with 401.
 - When: The operator submits the login form with both fields empty.
@@ -99,19 +99,19 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 - When: The offer screen address is visited.
 - Then: The login screen is shown, not the offer form, without MSG-07.
 
-**TCS-067 — The login screen shows its form with a session** (negative, BEH-08; TSK-W1-03)
+**TCS-067 — The login screen shows its form with a session** (negative, BEH-08; TSK-W1-03, TSK-W1-04)
 
 - Given: A signed-in session; the session cookie is in the browser.
 - When: The login address is opened directly.
 - Then: The login screen shows its form, and a new sign-in can be made.
 
-**TCS-068 — Sign-in gives the token to nothing the screen can read** (negative, CTR-01; TSK-W1-03)
+**TCS-068 — Sign-in gives the token to nothing the screen can read** (negative, CTR-01; TSK-W1-03, TSK-W1-04)
 
 - Given: No session. The stand-in answers login with token T.
 - When: The operator signs in and the reply body, the reply headers, script-readable cookies and browser storage are read.
 - Then: T appears in none of them.
 
-**TCS-069 — Load after a reload and after a server restart** (negative, BEH-08; TSK-W1-02, TSK-W1-03)
+**TCS-069 — Load after a reload and after a server restart** (negative, BEH-08; TSK-W1-02, TSK-W1-03, TSK-W1-04)
 
 - Given: A signed-in operator on the offer screen.
 - When: The page is reloaded; then the console server is restarted and the page reloaded.
@@ -129,13 +129,13 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 
 - Given: A signed-in session. The stand-in answers with a valid server_time S, one run each for: recorded; refused; INVALID_REQUEST; 401; 503; 500; 200 without outcome recorded; a refusal with no known problem.
 - When: POST /api/mk47app-api/offers is called.
-- Then: Every run: the route's reply, error replies included, carries x-server-time equal to S, unchanged.
+- Then: Every run: the route's reply, error replies included, carries x-server-time equal to S, unchanged, and the session's time pair is rewritten: a later load of the offer screen works its time out from S and the time since it was received.
 
 **TCS-013 — No valid server_time, no header** (negative, CTR-01; ACT-09, TSK-W2-01, TSK-W2-02)
 
 - Given: The screen holds a time S0. The stand-in answers with no server_time, then with one that is not valid, one run each for: recorded; refused; INVALID_REQUEST; 401; 503; 500. In a further run mk47app-api is unreachable.
 - When: The route answers and the operator asks again.
-- Then: No reply of the offer route carries x-server-time (the console never puts its own clock there). The next keep_by the screen sends is still measured from S0 and its receipt.
+- Then: No reply of the offer route carries x-server-time (the console never puts its own clock there). The next keep_by the screen sends is still measured from S0 and its receipt, and a later load of the offer screen still works its time out from the last valid server_time the session received.
 
 **TCS-014 — keep_by from held time and time passed** (happy, BEH-05; ACT-07, TSK-W2-02)
 
@@ -155,6 +155,12 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 - When: Some seconds later the operator asks again.
 - Then: The new keep_by is S2 + time passed since that reply was received + 8 seconds.
 
+**TCS-086 — The time on a 401 reply is read before the 401 is handled** (negative, CTR-01; TSK-W1-03, TSK-W2-02)
+
+- Given: The screen holds S1 and a stated and ticked offer. A record ask is answered 401 with x-server-time S2 later than S1.
+- When: The 401 is handled and, with no reload and no later reply that carries a time, the open page builds its next request.
+- Then: The new keep_by is S2 + time passed since the 401 reply was received + 8 seconds.
+
 **TCS-017 — Time worked out for a load** (negative, BEH-08; ACT-25, TSK-W1-02)
 
 - Given: A session holding a time pair. Three runs: same console server timer run; another timer run; a missing value. A fourth with a malformed value.
@@ -173,7 +179,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 - When: The offer screen is shown again inside the app with a load time that differs, and the operator asks to record.
 - Then: keep_by is measured from the held time and its receipt.
 
-**TCS-020 — No held time: nothing is sent** (negative, BEH-08; TSK-W2-02)
+**TCS-020 — No held time: nothing is sent** (negative, BEH-08; TSK-W2-02, TSK-W2-04)
 
 - Given: The open page holds no time and none can be measured; the parts are stated and ticked.
 - When: The operator asks to record.
@@ -193,7 +199,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 
 ### Recording a complete offer and what is sent (REQ-01)
 
-**TCS-023 — Complete offer recorded** (happy, BEH-01; ACT-01, TSK-W2-04, TSK-W2-03)
+**TCS-023 — Complete offer recorded** (happy, BEH-01; ACT-01, TSK-W2-04, TSK-W2-03, TSK-W2-01)
 
 - Given: A signed-in operator has stated offer O1 and ticked the agreement. The stand-in answers recorded.
 - When: They ask to record.
@@ -205,19 +211,19 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 - When: POST /api/mk47app-api/offers is called with attempt_id, keep_by, shop, items, price_or_discount, conditions, start_date, end_date, stock_statements, shop_agreement_confirmed, and two extra fields; texts carry leading and trailing spaces, line breaks, markup characters, non-Latin characters and several thousand characters.
 - Then: The stand-in receives exactly the ten named fields with identical values: nothing trimmed, escaped, shortened or added. The extra fields are not sent.
 
-**TCS-025 — Weak input is sent as stated, not judged by the console** (negative, CTR-01; TSK-W2-02, TSK-W2-03)
+**TCS-025 — Weak input is sent as stated, not judged by the console** (negative, CTR-01; TSK-W2-02, TSK-W2-03, TSK-W2-04)
 
 - Given: A signed-in operator. Shop and items are only spaces; price is "abc"; end date is before start date; the agreement is ticked.
 - When: They ask to record.
 - Then: The request is sent with those values unchanged; the console shows no refusal of its own and waits for the reply of mk47app-api.
 
-**TCS-026 — 200 without outcome recorded is a failure** (negative, CTR-01; ACT-02, TSK-W2-01, TSK-W2-03)
+**TCS-026 — 200 without outcome recorded is a failure** (negative, CTR-01; ACT-02, TSK-W2-01, TSK-W2-03, TSK-W2-02)
 
 - Given: A stated and ticked offer. The stand-in answers 200 with no outcome, and in another run with another outcome value.
 - When: The operator asks to record.
 - Then: The route answers 502 { error }. MSG-01 is not shown, MSG-05 is shown, and parts, tick and identity are kept.
 
-**TCS-027 — Screen reads the outcome, not the status** (negative, BEH-01; TSK-W2-03)
+**TCS-027 — Screen reads the outcome, not the status** (negative, BEH-01; TSK-W2-03, TSK-W2-02)
 
 - Given: A stated and ticked offer.
 - When: The screen receives from the offer route a 200 reply without outcome recorded.
@@ -229,7 +235,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 - When: POST /api/mk47app-api/offers is called.
 - Then: The stand-in receives POST at the base address followed by /api/v1/offers, with Authorization: Bearer and a JSON body: the stock value unchanged, the dates as YYYY-MM-DD, keep_by as sent, shop_agreement_confirmed as a boolean.
 
-**TCS-073 — The screen writes values in the contract's forms** (happy, BEH-01; ACT-27, TSK-W2-02, TSK-W2-03)
+**TCS-073 — The screen writes values in the contract's forms** (happy, BEH-01; ACT-27, TSK-W2-02, TSK-W2-03, TSK-W2-04)
 
 - Given: A browser whose locale shows dates as day/month/year and whose time zone is not UTC. A stated and ticked offer with both dates entered in the date inputs; one run for each stock statement.
 - When: The operator asks to record.
@@ -241,11 +247,17 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 - When: The operator signs in and records an offer while the browser's requests are watched.
 - Then: Every request goes to the console's own origin. None goes to the mk47app-api address.
 
-**TCS-075 — A date not in the contract's form is not recorded** (negative, CTR-01; TSK-W2-01)
+**TCS-075 — A date not in the contract's form is refused as not stated** (negative, CTR-01; TSK-W2-01)
 
-- Given: A signed-in session. The stand-in answers INVALID_REQUEST to a date that is not YYYY-MM-DD.
-- When: POST /api/mk47app-api/offers is called, one run each, with a date of 05/01/2027, 2027-1-5 and 2027-01-05T00:00:00Z.
-- Then: The stand-in receives the value unchanged, the route answers 422 { error } and no reply has outcome recorded.
+- Given: A signed-in session. As CTR-01 has it, the stand-in counts a date string that is not a real date in the form YYYY-MM-DD as not stated: it answers 422 MISSING_PART with that date's part, not INVALID_REQUEST.
+- When: POST /api/mk47app-api/offers is called, one run each for start_date and for end_date, with 05/01/2027, 2027-1-5, 2027-01-05T00:00:00Z and 2027-02-31.
+- Then: The stand-in receives the value unchanged. The route answers 200 with outcome refused and the problem MISSING_PART with that date's part. No reply has outcome recorded.
+
+**TCS-085 — A date that is not a string** (negative, CTR-01; TSK-W2-01)
+
+- Given: A signed-in session. As CTR-01 has it, the stand-in answers 422 INVALID_REQUEST to a date that is not a string.
+- When: POST /api/mk47app-api/offers is called, one run each for start_date and for end_date, with the number 20270105 and with null.
+- Then: The stand-in receives the value unchanged: the route decides no refusal itself. The route answers 422 { error } and no reply has outcome recorded.
 
 ### Refusals (REQ-02, REQ-03, REQ-11, REQ-07)
 
@@ -261,17 +273,23 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 - When: They ask to record.
 - Then: Every text and date part is sent as an empty string (never null or absent) and stock_statements as an empty list. MSG-02 names all seven parts.
 
-**TCS-030 — Both stock statements ticked** (negative, CTR-01; TSK-W2-02, TSK-W2-03)
+**TCS-030 — Both stock statements ticked** (negative, CTR-01; TSK-W2-02, TSK-W2-03, TSK-W2-04)
 
 - Given: A stated and ticked offer with both stock statements ticked.
 - When: The operator asks to record.
-- Then: Both can be ticked, and stock_statements carries both. The console shows only what mk47app-api answers.
+- Then: Both can be ticked, and stock_statements carries both, each once, also after each box has been ticked, unticked and ticked again. The console shows only what mk47app-api answers.
 
-**TCS-031 — A date that does not exist** (negative, BEH-03; TSK-W2-03)
+**TCS-031 — A date that does not exist** (negative, BEH-03; TSK-W2-03, TSK-W2-04)
 
 - Given: The operator enters an unreal date (31 February) as the end date in the date input. The stand-in answers MISSING_PART for end_date.
 - When: They ask to record.
 - Then: end_date is sent as an empty string and MSG-02 names the end date.
+
+**TCS-083 — No year longer than four digits** (negative, BEH-03; ACT-28, TSK-W2-03, TSK-W2-04)
+
+- Given: A signed-in operator on the offer screen in a browser, the other parts stated and ticked. The stand-in answers as CTR-01 does for the date it receives.
+- When: The operator types more than four digits into the year of the start date box in one run and of the end date box in another, and asks to record. In a further run they enter 31 December 9999.
+- Then: Each date input has max 9999-12-31. No date box ever holds a year of more than four digits, and the date sent is YYYY-MM-DD or an empty string. In the further run the date is accepted by the box and sent as 9999-12-31.
 
 **TCS-032 — Several problems at once** (negative, CTR-01; ACT-04, TSK-W2-01, TSK-W2-03)
 
@@ -311,7 +329,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 
 ### Waiting (REQ-04)
 
-**TCS-038 — While waiting** (happy, BEH-04; TSK-W2-02, TSK-W2-03)
+**TCS-038 — While waiting** (happy, BEH-04; TSK-W2-02, TSK-W2-03, TSK-W2-04)
 
 - Given: A stated and ticked offer; the stand-in holds its reply.
 - When: The operator asks to record and then presses record again, repeatedly and with the keyboard.
@@ -335,13 +353,13 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 - When: The late reply arrives.
 - Then: MSG-05 stays, nothing is cleared, no MSG-01 or refusal message appears, the screen does not go to login, and the next keep_by is measured from the time held before. In the INVALID_REQUEST run the next ask with nothing changed is sent, with the same identity.
 
-**TCS-042 — Change while waiting, outcome recorded** (negative, BEH-04; TSK-W2-02, TSK-W2-03)
+**TCS-042 — Change while waiting, outcome recorded** (negative, BEH-04; TSK-W2-02, TSK-W2-03, TSK-W2-04)
 
 - Given: An ask is waiting.
 - When: The operator changes a part, and then a recorded reply arrives.
 - Then: The tick drops at the change. On recorded, MSG-01 is shown and the whole form is cleared, the change included.
 
-**TCS-043 — Change while waiting, outcome not recorded** (negative, BEH-04; TSK-W2-02, TSK-W2-03)
+**TCS-043 — Change while waiting, outcome not recorded** (negative, BEH-04; TSK-W2-02, TSK-W2-03, TSK-W2-04)
 
 - Given: An ask is waiting.
 - When: The operator changes a part, and then a 503 arrives, and the operator ticks and asks again.
@@ -357,9 +375,9 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 
 **TCS-045 — Every failing reply of mk47app-api** (negative, CTR-01; TSK-W2-01)
 
-- Given: A signed-in session. mk47app-api answers, one run each: 503; 500; 409; an unreadable body; unreachable.
+- Given: A signed-in session. mk47app-api answers, one run each: 503; 401; 500; 409; an unreadable body; unreachable.
 - When: The offer route is called.
-- Then: It answers 503 for 503, 502 for 500, 409 and unreadable, and 504 for unreachable, each as { error }; never 422 and never outcome recorded; and sends mk47app-api nothing a second time.
+- Then: It answers 503 for 503, 401 for 401, 502 for 500, 409 and unreadable, and 504 for unreachable, each as { error }; never 422 and never outcome recorded; and sends mk47app-api nothing a second time.
 
 **TCS-046 — Screen on each failure** (negative, BEH-05; TSK-W2-02, TSK-W2-03)
 
@@ -407,7 +425,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 
 **TCS-053 — An edit drops the tick** (negative, BEH-07; ACT-13, TSK-W2-04)
 
-- Given: The agreement is ticked.
+- Given: The agreement is ticked. The stand-in answers AGREEMENT_NOT_CONFIRMED to an unconfirmed request.
 - When: A part is edited and the operator asks to record.
 - Then: The tick is gone, false is sent with an identity other than any sent before, and MSG-06 is shown.
 
@@ -443,15 +461,21 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 - When: The offer route is called.
 - Then: It answers 422 { error } for INVALID_REQUEST only; offer problems answer 200 refused and the rest never answer 422.
 
+**TCS-084 — INVALID_REQUEST with other problems beside it** (negative, CTR-01; TSK-W2-01, TSK-W2-02, TSK-W2-03)
+
+- Given: A stated and ticked offer. The stand-in answers 422 with INVALID_REQUEST together with UNKNOWN_SHOP and MISSING_PART (conditions), in one run with INVALID_REQUEST first and in another last.
+- When: The operator asks to record, then asks again with nothing changed.
+- Then: The route answers 422 { error }, never 200 refused. MSG-05 is shown and no MSG-02 or MSG-08. Parts and tick are kept. The second ask sends nothing and shows MSG-05.
+
 **TCS-076 — An edit ends the block after INVALID_REQUEST** (happy, BEH-05; ACT-26, TSK-W2-02)
 
-- Given: A ticked offer with identity X was answered INVALID_REQUEST. One run for an edit to each of shop, items, price or discount, conditions, start date, end date and each stock statement; in each, one variant sets the part back to its earlier value.
+- Given: A sending with identity X was answered INVALID_REQUEST, in one set of runs a ticked one and in another an unticked one. One run for an edit to each of shop, items, price or discount, conditions, start date, end date and each stock statement; in each, one variant sets the part back to its earlier value.
 - When: The operator makes the edit, ticks and asks.
 - Then: The request is sent in every run and variant, with shop_agreement_confirmed true and an identity other than X.
 
 **TCS-077 — An edit made while the refused sending waited** (happy, BEH-05; ACT-26, TSK-W2-02)
 
-- Given: A ticked offer is waiting for its reply.
+- Given: An offer is waiting for its reply, in one run sent ticked and in another sent unticked.
 - When: The operator edits a part (in one run setting it back), INVALID_REQUEST arrives, and the operator ticks and asks.
 - Then: MSG-05 shows on the reply; the next ask is sent, under a new identity.
 
@@ -465,7 +489,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 
 - Given: An unticked offer was answered INVALID_REQUEST. The stand-in then answers recorded.
 - When: The operator asks again unticked, then ticks and asks; after MSG-01 states the identical offer, ticks and asks.
-- Then: The unticked ask sends nothing and shows MSG-05. The ticked ask is sent with true and recorded. The later identical offer is sent: the block ended with the recorded outcome.
+- Then: The unticked ask sends nothing and shows MSG-05. The ticked ask is sent with true, under an identity other than the refused one, and recorded. The later identical offer is sent: the block ended with the recorded outcome.
 
 **TCS-080 — Refused both ticked and unticked** (negative, BEH-05; ACT-26, TSK-W2-02)
 
@@ -473,7 +497,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 - When: The operator asks with the tick on, then with the tick off, with no part edited.
 - Then: Neither ask sends anything; each shows MSG-05.
 
-**TCS-081 — A blocked ask shows MSG-05 at once** (negative, BEH-05; TSK-W2-02, TSK-W2-03)
+**TCS-081 — A blocked ask shows MSG-05 at once** (negative, BEH-05; TSK-W2-02, TSK-W2-03, TSK-W2-04)
 
 - Given: A ticked offer was answered INVALID_REQUEST.
 - When: The operator asks again, several times, and time passes beyond 10 seconds.
@@ -505,7 +529,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 - When: The offer route is called with GET.
 - Then: No offer, history or name is returned and mk47app-api receives no call.
 
-**TCS-062 — The browser does not remember the fields** (negative, BEH-10; TSK-W2-03)
+**TCS-062 — The browser does not remember the fields** (negative, BEH-10; TSK-W2-03, TSK-W2-04)
 
 - Given: The offer screen, after an offer was recorded.
 - When: The fields are examined, and the operator leaves and uses the browser back button.
@@ -560,44 +584,49 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
 | ACT-25 | TCS-017 |
 | ACT-26 | TCS-076, TCS-077, TCS-078, TCS-079, TCS-080 |
 | ACT-27 | TCS-071, TCS-072, TCS-073 |
+| ACT-28 | TCS-083 |
 | TSK-W1-01 | not covered (see manifest) |
 | TSK-W1-02 | TCS-003, TCS-010, TCS-017, TCS-058, TCS-065, TCS-069, TCS-070 |
-| TSK-W1-03 | TCS-001, TCS-002, TCS-003, TCS-004, TCS-005, TCS-006, TCS-010, TCS-065, TCS-066, TCS-067, TCS-068, TCS-069, TCS-070, TCS-071 |
-| TSK-W1-04 | TCS-002 |
-| TSK-W2-01 | TCS-007, TCS-008, TCS-011, TCS-012, TCS-013, TCS-022, TCS-024, TCS-026, TCS-032, TCS-036, TCS-037, TCS-044, TCS-045, TCS-048, TCS-058, TCS-061, TCS-063, TCS-064, TCS-072, TCS-075 |
-| TSK-W2-02 | TCS-013, TCS-014, TCS-015, TCS-016, TCS-019, TCS-020, TCS-025, TCS-029, TCS-030, TCS-035, TCS-038, TCS-039, TCS-040, TCS-041, TCS-042, TCS-043, TCS-046, TCS-052, TCS-054, TCS-055, TCS-056, TCS-073, TCS-076, TCS-077, TCS-078, TCS-079, TCS-080, TCS-081 |
-| TSK-W2-03 | TCS-023, TCS-025, TCS-026, TCS-027, TCS-028, TCS-029, TCS-030, TCS-031, TCS-032, TCS-033, TCS-034, TCS-035, TCS-036, TCS-037, TCS-038, TCS-042, TCS-043, TCS-046, TCS-054, TCS-059, TCS-062, TCS-073, TCS-078, TCS-079, TCS-081 |
-| TSK-W2-04 | TCS-009, TCS-018, TCS-021, TCS-022, TCS-023, TCS-028, TCS-047, TCS-049, TCS-050, TCS-051, TCS-053, TCS-057, TCS-059, TCS-060, TCS-074, TCS-082 |
+| TSK-W1-03 | TCS-001, TCS-002, TCS-003, TCS-004, TCS-005, TCS-006, TCS-010, TCS-065, TCS-066, TCS-067, TCS-068, TCS-069, TCS-070, TCS-071, TCS-086 |
+| TSK-W1-04 | TCS-001, TCS-002, TCS-003, TCS-004, TCS-006, TCS-067, TCS-068, TCS-069 |
+| TSK-W2-01 | TCS-007, TCS-008, TCS-011, TCS-012, TCS-013, TCS-022, TCS-023, TCS-024, TCS-026, TCS-032, TCS-036, TCS-037, TCS-044, TCS-045, TCS-048, TCS-058, TCS-061, TCS-063, TCS-064, TCS-072, TCS-075, TCS-084, TCS-085 |
+| TSK-W2-02 | TCS-013, TCS-014, TCS-015, TCS-016, TCS-019, TCS-020, TCS-025, TCS-026, TCS-027, TCS-029, TCS-030, TCS-035, TCS-038, TCS-039, TCS-040, TCS-041, TCS-042, TCS-043, TCS-046, TCS-052, TCS-054, TCS-055, TCS-056, TCS-073, TCS-076, TCS-077, TCS-078, TCS-079, TCS-080, TCS-081, TCS-084, TCS-086 |
+| TSK-W2-03 | TCS-023, TCS-025, TCS-026, TCS-027, TCS-028, TCS-029, TCS-030, TCS-031, TCS-032, TCS-033, TCS-034, TCS-035, TCS-036, TCS-037, TCS-038, TCS-042, TCS-043, TCS-046, TCS-054, TCS-059, TCS-062, TCS-073, TCS-078, TCS-079, TCS-081, TCS-083, TCS-084 |
+| TSK-W2-04 | TCS-009, TCS-018, TCS-020, TCS-021, TCS-022, TCS-023, TCS-025, TCS-028, TCS-030, TCS-031, TCS-038, TCS-042, TCS-043, TCS-047, TCS-049, TCS-050, TCS-051, TCS-053, TCS-057, TCS-059, TCS-060, TCS-062, TCS-073, TCS-074, TCS-081, TCS-082, TCS-083 |
 
 ## manifest
 
 ```json
 {
   "spec": "docs/spec/INIT-MK47APP-002/spec.md",
-  "round": 2,
+  "round": 3,
   "read": [
+    ".claude/skills/write-tests/SKILL.md",
+    "prayog-skills/references/next-step.md",
+    "prayog-skills/references/sources.md",
     "docs/spec/INIT-MK47APP-002/spec.md",
     "docs/spec/INIT-MK47APP-002/manifest.yaml",
-    "docs/spec/INIT-MK47APP-002/questions.md",
-    "docs/spec/INIT-MK47APP-002/review.md",
     "docs/spec/INIT-MK47APP-002/test-cases.md",
+    "docs/spec/INIT-MK47APP-002/review.md",
+    "docs/spec/INIT-MK47APP-002/questions.md",
+    "docs/spec/INIT-MK47APP-002/decisions.md",
     "docs/grounding/INIT-MK47APP-002/report.md",
-    ".claude/skills/write-tests/SKILL.md",
-    "prayog-skills/references/next-step.md"
+    "docs/grounding/INIT-MK47APP-002/solution.md",
+    "docs/grounding/INIT-MK47APP-002/questions.md"
   ],
   "sources": [
     {
       "artifact": "spec",
       "repo": "mk47app/mk47app-console",
       "path": "docs/spec/INIT-MK47APP-002/spec.md",
-      "commit": "ec25ca94ae2d5aa962ea28497aa6925f01a2d1e3",
+      "commit": "1bead7e664ab434d3651cd545c05ec7f20ddbfe2",
       "status": "unsigned"
     },
     {
       "artifact": "work-manifest",
       "repo": "mk47app/mk47app-console",
       "path": "docs/spec/INIT-MK47APP-002/manifest.yaml",
-      "commit": "ec25ca94ae2d5aa962ea28497aa6925f01a2d1e3",
+      "commit": "1bead7e664ab434d3651cd545c05ec7f20ddbfe2",
       "status": "unsigned"
     },
     {
@@ -612,7 +641,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
     {
       "source": "spec",
       "what": "the spec is this lane's own input and is not on the integration branch",
-      "effect": "the cases follow round 2 of the spec and change with it"
+      "effect": "the cases follow round 3 of the spec and change with it"
     },
     {
       "source": "work-manifest",
@@ -631,35 +660,26 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
     },
     {
       "source": "author",
-      "what": "parts of some task exit criteria are not observable at a boundary and have no case: the documents of TSK-W1-04 and TSK-W2-04, and the header and content slots of TSK-W2-03",
+      "what": "parts of some task exit criteria are not observable at a boundary and have no case: the documents of TSK-W1-04 and TSK-W2-04, the header and content slots of TSK-W2-03, and the scripts of TSK-W1-01",
       "effect": "these are left to the task's own proof and to review"
     },
     {
-      "source": "spec",
-      "what": "ACT-15 says the identity is kept after INVALID_REQUEST, but the spec never lets that identity be sent again: a blocked ask sends nothing, an edit ends the identity and an unticked ask uses its own",
-      "effect": "TCS-056 observes only the kept tick and the blocked ask in that run; the kept identity has no case"
-    },
-    {
-      "source": "spec",
-      "what": "the spec gives dates as YYYY-MM-DD or empty and says the console checks no part, but does not say what is sent for a year of more than four digits, which a date input can accept",
-      "effect": "no case for that entry; TCS-075 covers only what the offer route passes on"
+      "source": "author",
+      "what": "this run had the bot team's rules file, CLAUDE.md in the folder above the repos, the user's own instruction files and memory index, and the coordinator's task message in context, with the user's words to the coordinator; they are outside the read scope and are not in the read list",
+      "effect": "the content of the cases rests on the spec, the work-manifest and the review findings"
     },
     {
       "source": "author",
-      "what": "TCS-071 and TCS-072 read 'each path is added to MK47APP_API_BASE_URL' as keeping a path prefix of that address",
-      "effect": "a builder that replaces the prefix fails these cases"
-    },
-    {
-      "source": "author",
-      "what": "this run had CLAUDE.md in the folder above the repos, the user's own instruction files and memory index, and the coordinator's task message in context, with the user's words to the coordinator, one asking that dates not in the contract's format be refused; they are outside the read scope",
-      "effect": "TCS-075 rests on the spec's interfaces; no case makes the console refuse a date itself"
+      "what": "this run started from the uncommitted round 3 draft of test-cases.md left by an earlier writer whose run cannot stand; it is in the read list and its cases were checked against the inputs and corrected",
+      "effect": "case ids and titles come from the earlier paper"
     }
   ],
   "cases": [
     {
       "id": "TCS-001",
       "covers": [
-        "TSK-W1-03"
+        "TSK-W1-03",
+        "TSK-W1-04"
       ],
       "boundary": "CTR-01",
       "path": "happy",
@@ -684,7 +704,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "id": "TCS-003",
       "covers": [
         "TSK-W1-02",
-        "TSK-W1-03"
+        "TSK-W1-03",
+        "TSK-W1-04"
       ],
       "boundary": "CTR-01",
       "path": "negative",
@@ -695,7 +716,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
     {
       "id": "TCS-004",
       "covers": [
-        "TSK-W1-03"
+        "TSK-W1-03",
+        "TSK-W1-04"
       ],
       "boundary": "CTR-01",
       "path": "negative",
@@ -717,7 +739,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
     {
       "id": "TCS-006",
       "covers": [
-        "TSK-W1-03"
+        "TSK-W1-03",
+        "TSK-W1-04"
       ],
       "boundary": "CTR-01",
       "path": "negative",
@@ -792,7 +815,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "path": "happy",
       "given": "A signed-in session. The stand-in answers with a valid server_time S, one run each for: recorded; refused; INVALID_REQUEST; 401; 503; 500; 200 without outcome recorded; a refusal with no known problem.",
       "when": "POST /api/mk47app-api/offers is called.",
-      "then": "Every run: the route's reply, error replies included, carries x-server-time equal to S, unchanged."
+      "then": "Every run: the route's reply, error replies included, carries x-server-time equal to S, unchanged, and the session's time pair is rewritten: a later load of the offer screen works its time out from S and the time since it was received."
     },
     {
       "id": "TCS-013",
@@ -805,7 +828,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "path": "negative",
       "given": "The screen holds a time S0. The stand-in answers with no server_time, then with one that is not valid, one run each for: recorded; refused; INVALID_REQUEST; 401; 503; 500. In a further run mk47app-api is unreachable.",
       "when": "The route answers and the operator asks again.",
-      "then": "No reply of the offer route carries x-server-time (the console never puts its own clock there). The next keep_by the screen sends is still measured from S0 and its receipt."
+      "then": "No reply of the offer route carries x-server-time (the console never puts its own clock there). The next keep_by the screen sends is still measured from S0 and its receipt, and a later load of the offer screen still works its time out from the last valid server_time the session received."
     },
     {
       "id": "TCS-014",
@@ -879,7 +902,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
     {
       "id": "TCS-020",
       "covers": [
-        "TSK-W2-02"
+        "TSK-W2-02",
+        "TSK-W2-04"
       ],
       "boundary": "BEH-08",
       "path": "negative",
@@ -916,7 +940,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "covers": [
         "ACT-01",
         "TSK-W2-04",
-        "TSK-W2-03"
+        "TSK-W2-03",
+        "TSK-W2-01"
       ],
       "boundary": "BEH-01",
       "path": "happy",
@@ -939,7 +964,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "id": "TCS-025",
       "covers": [
         "TSK-W2-02",
-        "TSK-W2-03"
+        "TSK-W2-03",
+        "TSK-W2-04"
       ],
       "boundary": "CTR-01",
       "path": "negative",
@@ -952,7 +978,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "covers": [
         "ACT-02",
         "TSK-W2-01",
-        "TSK-W2-03"
+        "TSK-W2-03",
+        "TSK-W2-02"
       ],
       "boundary": "CTR-01",
       "path": "negative",
@@ -963,7 +990,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
     {
       "id": "TCS-027",
       "covers": [
-        "TSK-W2-03"
+        "TSK-W2-03",
+        "TSK-W2-02"
       ],
       "boundary": "BEH-01",
       "path": "negative",
@@ -1000,18 +1028,20 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "id": "TCS-030",
       "covers": [
         "TSK-W2-02",
-        "TSK-W2-03"
+        "TSK-W2-03",
+        "TSK-W2-04"
       ],
       "boundary": "CTR-01",
       "path": "negative",
       "given": "A stated and ticked offer with both stock statements ticked.",
       "when": "The operator asks to record.",
-      "then": "Both can be ticked, and stock_statements carries both. The console shows only what mk47app-api answers."
+      "then": "Both can be ticked, and stock_statements carries both, each once, also after each box has been ticked, unticked and ticked again. The console shows only what mk47app-api answers."
     },
     {
       "id": "TCS-031",
       "covers": [
-        "TSK-W2-03"
+        "TSK-W2-03",
+        "TSK-W2-04"
       ],
       "boundary": "BEH-03",
       "path": "negative",
@@ -1096,7 +1126,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "id": "TCS-038",
       "covers": [
         "TSK-W2-02",
-        "TSK-W2-03"
+        "TSK-W2-03",
+        "TSK-W2-04"
       ],
       "boundary": "BEH-04",
       "path": "happy",
@@ -1142,7 +1173,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "id": "TCS-042",
       "covers": [
         "TSK-W2-02",
-        "TSK-W2-03"
+        "TSK-W2-03",
+        "TSK-W2-04"
       ],
       "boundary": "BEH-04",
       "path": "negative",
@@ -1154,7 +1186,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "id": "TCS-043",
       "covers": [
         "TSK-W2-02",
-        "TSK-W2-03"
+        "TSK-W2-03",
+        "TSK-W2-04"
       ],
       "boundary": "BEH-04",
       "path": "negative",
@@ -1180,9 +1213,9 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       ],
       "boundary": "CTR-01",
       "path": "negative",
-      "given": "A signed-in session. mk47app-api answers, one run each: 503; 500; 409; an unreadable body; unreachable.",
+      "given": "A signed-in session. mk47app-api answers, one run each: 503; 401; 500; 409; an unreadable body; unreachable.",
       "when": "The offer route is called.",
-      "then": "It answers 503 for 503, 502 for 500, 409 and unreadable, and 504 for unreachable, each as { error }; never 422 and never outcome recorded; and sends mk47app-api nothing a second time."
+      "then": "It answers 503 for 503, 401 for 401, 502 for 500, 409 and unreadable, and 504 for unreachable, each as { error }; never 422 and never outcome recorded; and sends mk47app-api nothing a second time."
     },
     {
       "id": "TCS-046",
@@ -1274,7 +1307,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       ],
       "boundary": "BEH-07",
       "path": "negative",
-      "given": "The agreement is ticked.",
+      "given": "The agreement is ticked. The stand-in answers AGREEMENT_NOT_CONFIRMED to an unconfirmed request.",
       "when": "A part is edited and the operator asks to record.",
       "then": "The tick is gone, false is sent with an identity other than any sent before, and MSG-06 is shown."
     },
@@ -1376,7 +1409,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
     {
       "id": "TCS-062",
       "covers": [
-        "TSK-W2-03"
+        "TSK-W2-03",
+        "TSK-W2-04"
       ],
       "boundary": "BEH-10",
       "path": "negative",
@@ -1434,7 +1468,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
     {
       "id": "TCS-067",
       "covers": [
-        "TSK-W1-03"
+        "TSK-W1-03",
+        "TSK-W1-04"
       ],
       "boundary": "BEH-08",
       "path": "negative",
@@ -1445,7 +1480,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
     {
       "id": "TCS-068",
       "covers": [
-        "TSK-W1-03"
+        "TSK-W1-03",
+        "TSK-W1-04"
       ],
       "boundary": "CTR-01",
       "path": "negative",
@@ -1457,7 +1493,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "id": "TCS-069",
       "covers": [
         "TSK-W1-02",
-        "TSK-W1-03"
+        "TSK-W1-03",
+        "TSK-W1-04"
       ],
       "boundary": "BEH-08",
       "path": "negative",
@@ -1506,7 +1543,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "covers": [
         "ACT-27",
         "TSK-W2-02",
-        "TSK-W2-03"
+        "TSK-W2-03",
+        "TSK-W2-04"
       ],
       "boundary": "BEH-01",
       "path": "happy",
@@ -1532,9 +1570,9 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       ],
       "boundary": "CTR-01",
       "path": "negative",
-      "given": "A signed-in session. The stand-in answers INVALID_REQUEST to a date that is not YYYY-MM-DD.",
-      "when": "POST /api/mk47app-api/offers is called, one run each, with a date of 05/01/2027, 2027-1-5 and 2027-01-05T00:00:00Z.",
-      "then": "The stand-in receives the value unchanged, the route answers 422 { error } and no reply has outcome recorded."
+      "given": "A signed-in session. As CTR-01 has it, the stand-in counts a date string that is not a real date in the form YYYY-MM-DD as not stated: it answers 422 MISSING_PART with that date's part, not INVALID_REQUEST.",
+      "when": "POST /api/mk47app-api/offers is called, one run each for start_date and for end_date, with 05/01/2027, 2027-1-5, 2027-01-05T00:00:00Z and 2027-02-31.",
+      "then": "The stand-in receives the value unchanged. The route answers 200 with outcome refused and the problem MISSING_PART with that date's part. No reply has outcome recorded."
     },
     {
       "id": "TCS-076",
@@ -1544,7 +1582,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       ],
       "boundary": "BEH-05",
       "path": "happy",
-      "given": "A ticked offer with identity X was answered INVALID_REQUEST. One run for an edit to each of shop, items, price or discount, conditions, start date, end date and each stock statement; in each, one variant sets the part back to its earlier value.",
+      "given": "A sending with identity X was answered INVALID_REQUEST, in one set of runs a ticked one and in another an unticked one. One run for an edit to each of shop, items, price or discount, conditions, start date, end date and each stock statement; in each, one variant sets the part back to its earlier value.",
       "when": "The operator makes the edit, ticks and asks.",
       "then": "The request is sent in every run and variant, with shop_agreement_confirmed true and an identity other than X."
     },
@@ -1556,7 +1594,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       ],
       "boundary": "BEH-05",
       "path": "happy",
-      "given": "A ticked offer is waiting for its reply.",
+      "given": "An offer is waiting for its reply, in one run sent ticked and in another sent unticked.",
       "when": "The operator edits a part (in one run setting it back), INVALID_REQUEST arrives, and the operator ticks and asks.",
       "then": "MSG-05 shows on the reply; the next ask is sent, under a new identity."
     },
@@ -1584,7 +1622,7 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "path": "negative",
       "given": "An unticked offer was answered INVALID_REQUEST. The stand-in then answers recorded.",
       "when": "The operator asks again unticked, then ticks and asks; after MSG-01 states the identical offer, ticks and asks.",
-      "then": "The unticked ask sends nothing and shows MSG-05. The ticked ask is sent with true and recorded. The later identical offer is sent: the block ended with the recorded outcome."
+      "then": "The unticked ask sends nothing and shows MSG-05. The ticked ask is sent with true, under an identity other than the refused one, and recorded. The later identical offer is sent: the block ended with the recorded outcome."
     },
     {
       "id": "TCS-080",
@@ -1602,7 +1640,8 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "id": "TCS-081",
       "covers": [
         "TSK-W2-02",
-        "TSK-W2-03"
+        "TSK-W2-03",
+        "TSK-W2-04"
       ],
       "boundary": "BEH-05",
       "path": "negative",
@@ -1620,6 +1659,55 @@ The stand-in is the stand-in for mk47app-api built from the CTR-01 examples (SDC
       "given": "A ticked offer was answered INVALID_REQUEST. The stand-in answers the next request 401.",
       "when": "The operator unticks and asks, signs in again, ticks and asks; then reloads, states the same offer, ticks and asks.",
       "then": "After sign-in the ticked ask sends nothing and shows MSG-05. After the reload the ask is sent, under a new identity."
+    },
+    {
+      "id": "TCS-083",
+      "covers": [
+        "ACT-28",
+        "TSK-W2-03",
+        "TSK-W2-04"
+      ],
+      "boundary": "BEH-03",
+      "path": "negative",
+      "given": "A signed-in operator on the offer screen in a browser, the other parts stated and ticked. The stand-in answers as CTR-01 does for the date it receives.",
+      "when": "The operator types more than four digits into the year of the start date box in one run and of the end date box in another, and asks to record. In a further run they enter 31 December 9999.",
+      "then": "Each date input has max 9999-12-31. No date box ever holds a year of more than four digits, and the date sent is YYYY-MM-DD or an empty string. In the further run the date is accepted by the box and sent as 9999-12-31."
+    },
+    {
+      "id": "TCS-084",
+      "covers": [
+        "TSK-W2-01",
+        "TSK-W2-02",
+        "TSK-W2-03"
+      ],
+      "boundary": "CTR-01",
+      "path": "negative",
+      "given": "A stated and ticked offer. The stand-in answers 422 with INVALID_REQUEST together with UNKNOWN_SHOP and MISSING_PART (conditions), in one run with INVALID_REQUEST first and in another last.",
+      "when": "The operator asks to record, then asks again with nothing changed.",
+      "then": "The route answers 422 { error }, never 200 refused. MSG-05 is shown and no MSG-02 or MSG-08. Parts and tick are kept. The second ask sends nothing and shows MSG-05."
+    },
+    {
+      "id": "TCS-085",
+      "covers": [
+        "TSK-W2-01"
+      ],
+      "boundary": "CTR-01",
+      "path": "negative",
+      "given": "A signed-in session. As CTR-01 has it, the stand-in answers 422 INVALID_REQUEST to a date that is not a string.",
+      "when": "POST /api/mk47app-api/offers is called, one run each for start_date and for end_date, with the number 20270105 and with null.",
+      "then": "The stand-in receives the value unchanged: the route decides no refusal itself. The route answers 422 { error } and no reply has outcome recorded."
+    },
+    {
+      "id": "TCS-086",
+      "covers": [
+        "TSK-W1-03",
+        "TSK-W2-02"
+      ],
+      "boundary": "CTR-01",
+      "path": "negative",
+      "given": "The screen holds S1 and a stated and ticked offer. A record ask is answered 401 with x-server-time S2 later than S1.",
+      "when": "The 401 is handled and, with no reload and no later reply that carries a time, the open page builds its next request.",
+      "then": "The new keep_by is S2 + time passed since the 401 reply was received + 8 seconds."
     }
   ],
   "not_covered": [
