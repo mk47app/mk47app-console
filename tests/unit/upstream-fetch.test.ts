@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { mapSignInStatus } from "@/lib/bff";
 import { logRequestError, logRequestStart, logRequestSuccess } from "@/lib/bff-logging";
 import { createApiLogger } from "@/lib/logging";
 import { upstreamFetch } from "@/lib/upstream-fetch";
@@ -102,6 +103,27 @@ describe("upstreamFetch", () => {
     fetchMock.mockResolvedValue(Response.json({ server_time: SERVER_TIME }));
 
     await expect(signIn()).resolves.toMatchObject({ receivedAt: 123n });
+  });
+
+  it("TCS-003: a sign-in reply of 422 with INVALID_REQUEST is answered 502", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ problems: [{ code: "INVALID_REQUEST" }] }, { status: 422 }),
+    );
+
+    const result = await signIn();
+
+    expect(result.reached && mapSignInStatus(result.status)).toBe(502);
+  });
+
+  it("TCS-017: reads the server timer after the reply arrived, not before the call", async () => {
+    let reading = 100n;
+    vi.spyOn(process.hrtime, "bigint").mockImplementation(() => reading);
+    fetchMock.mockImplementation(async () => {
+      reading = 200n;
+      return Response.json({ server_time: SERVER_TIME });
+    });
+
+    await expect(signIn()).resolves.toMatchObject({ receivedAt: 200n });
   });
 
   it("answers not reached when mk47app-api is unreachable", async () => {

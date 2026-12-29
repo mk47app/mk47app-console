@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import common from "@/data/locales/en/common.json";
-import { bffError, isServerTime, mapUpstreamStatus, withServerTime } from "@/lib/bff";
+import {
+  bffError,
+  isServerTime,
+  mapSignInStatus,
+  mapUpstreamStatus,
+  withServerTime,
+} from "@/lib/bff";
 import { SERVER_TIME_HEADER } from "@/lib/constants";
 
 const SERVER_TIME = "2027-01-04T10:00:00Z";
@@ -39,9 +45,15 @@ describe("mapUpstreamStatus", () => {
       expect(mapUpstreamStatus(status)).toBe(502);
     }
   });
+});
 
-  it.each([200, 403, 422, 500])("TCS-003: a sign-in reply of %i is answered 502", (status) => {
-    expect(mapUpstreamStatus(status)).toBe(502);
+describe("mapSignInStatus", () => {
+  it.each([200, 403, 422, 500, 503])("TCS-003: a sign-in reply of %i is answered 502", (status) => {
+    expect(mapSignInStatus(status)).toBe(502);
+  });
+
+  it("answers 401 for a 401", () => {
+    expect(mapSignInStatus(401)).toBe(401);
   });
 });
 

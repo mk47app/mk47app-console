@@ -35,8 +35,16 @@ export function bffError(status: number, i18nKey: string): NextResponse<{ error:
 }
 
 /**
- * The status a route answers when mk47app-api's reply is not a success. 422 is
- * for INVALID_REQUEST only: the screen tells that case by the status.
+ * The status the sign-in route answers when mk47app-api's reply is not a success:
+ * 401 for a 401, and 502 for every other status, 422 and 503 included.
+ */
+export function mapSignInStatus(status: number): 401 | 502 {
+  return status === 401 ? 401 : 502;
+}
+
+/**
+ * The status the offer route answers when mk47app-api's reply is not a success.
+ * 422 is for INVALID_REQUEST only: the screen tells that case by the status.
  */
 export function mapUpstreamStatus(
   status: number,
