@@ -1,7 +1,8 @@
+import auth from "@/data/locales/en/auth.json";
 import common from "@/data/locales/en/common.json";
 
 /** One entry per file in data/locales/en; the name is the first part of a key. */
-const namespaces = { common };
+const namespaces = { auth, common };
 
 export type Namespace = keyof typeof namespaces;
 
