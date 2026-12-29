@@ -154,3 +154,26 @@ on-behalf-of: kmanoj845
 - round: 1
 - applies-to: 1
 - targets: SLD-02
+
+## Q7 — A year of more than four digits · round 3, 1 of 1
+
+- question: A date box lets someone type a year with more than four digits. What should happen?
+- scenario: The operator types a start or end date into its date box and enters more than four digits for the year. CTR-01 (contract: recording an offer) takes a date as YYYY-MM-DD, and the spec did not say what is sent for such an entry.
+- example: The start date and end date boxes accept a year of four digits at most.
+- recommendation: A — The operator cannot make the entry, so no confusing refusal follows.
+- rests-on: a date box can accept a year of more than four digits [observed: docs/spec/INIT-MK47APP-002/test-cases.md callouts]; CTR-01 counts any other date string as not stated [observed: contract CTR-01 v1 fields]
+- options:
+
+| option | text | pros | cons |
+|---|---|---|---|
+| **A** | The box only allows four-digit years | The operator cannot state a year the contract's form cannot carry | The limit rests on the browser's date box and needs a browser check |
+| **B** | The box accepts it and the console sends it; mk47app-api counts it as not stated | No rule in the console | The operator sees a date in the box and is told the date is missing |
+
+- raiser: tech-lead
+- blocks: true
+- kind: interface
+- answer: The box only allows four-digit years. The owner's reply to the suggested answer: 'yes. accept all'.
+- answered-by: owner
+- round: 3
+- applies-to: 1
+- targets: SDC-09

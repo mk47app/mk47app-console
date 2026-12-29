@@ -491,6 +491,7 @@
             "spec-sections": [
               "behaviour",
               "interfaces",
+              "data",
               "acceptance-tests"
             ],
             "adrs": [],
@@ -509,6 +510,7 @@
           "exit": {
             "criteria": [
               "ACT-16 passes against the stand-in",
+              "Browser checks show: a successful sign-in reaches the offer screen; sign-in with both fields empty shows MSG-07; the login screen shows its form with a session; the token is in no reply body, reply header, script-readable cookie or browser storage; a reload keeps the offer screen and a console server restart leads to login without MSG-07",
               "The route map names mk47app-api as the upstream and lists the sign-in route; the as-built file and tests/README.md agree and say how to run the checks against the stand-in and against a running mk47app-api"
             ],
             "proof": {
@@ -763,7 +765,8 @@
               "No screen lists or shows a recorded offer",
               "The offer page has a header slot and a content slot as docs/project-guidance/workspace-layout.md says",
               "The offer form's fields have autocomplete off, and both stock statements can be ticked or neither",
-              "An ask that sends nothing after INVALID_REQUEST shows MSG-05"
+              "An ask that sends nothing after INVALID_REQUEST shows MSG-05",
+              "Each date input has max=\"9999-12-31\""
             ],
             "proof": {
               "kind": "unit",
@@ -824,6 +827,7 @@
               "behaviour",
               "interfaces",
               "data",
+              "decisions",
               "acceptance-tests"
             ],
             "adrs": [
@@ -846,6 +850,7 @@
           "exit": {
             "criteria": [
               "Every acceptance test with proof 'live' has a passing case",
+              "Browser checks show: while waiting, MSG-04 shows, the record button is disabled, the parts stay editable and one request is sent; both stock statements can be ticked and both are sent; an unreal date is sent empty and MSG-02 names it; dates entered in a day/month/year locale outside UTC are sent as the YYYY-MM-DD of those days; no date box holds a year of more than four digits; every field has autocomplete off and going back restores no value",
               "ACT-19: screens, routes, browser storage, URLs and logs are read, and none holds or shows a recorded offer or a history",
               "The route map lists both routes, and the as-built file matches tests/README.md"
             ],
