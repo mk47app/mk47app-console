@@ -149,8 +149,8 @@ on-behalf-of: kmanoj845
 - raiser: tech-lead
 - blocks: true
 - kind: interface
-- answer: After mk47app-api answers INVALID_REQUEST the console shows MSG-05 and sends nothing by itself. It keeps the stated parts but drops the shop-agreement confirmation and the attempt identity. To send the offer again the operator must confirm the shop's agreement again; no part has to change. That new confirmation makes a new attempt, with a new identity and a new latest time. Asking without confirming shows MSG-06 as usual. Spec only, no ADR. Why not A: CTR-01 (openapi attempt_id; contract 'One attempt, one record') gives a new identity only on a change, a new confirmation or another record after a recorded outcome, and A can record twice under one confirmation against REQ-06. Spec points: dropping the confirmation with unchanged parts is an acting choice no signed paper states; only for a readable INVALID_REQUEST (503, no reply, unreadable, 401 keep confirmation and identity); tell it apart without a new body shape (suggestion: keep status 422 for this case only, check mapUpstreamStatus allows it); asking without confirmation must not reuse the dropped identity; log such refusals without parts, confirmation or identity, no automatic retry; tests for each. Callout, open for the owner, never marked accepted: "If an offer was kept but its reply was lost, and a later repeat is answered INVALID_REQUEST, then confirming and asking again records a second copy. The first copy is the REQ-05 miss the owner accepted for this item. This path was not named in that acceptance; carrying it is an acting decision. The owner accepts or rejects it at this spec's sign-off, together with having to confirm again after this refusal. It is to be settled again before real shops are used."
-- answered-by: acting
+- answer: The tick stays. Trying again with nothing changed sends nothing and shows 'not recorded, try again' until a detail changes.
+- answered-by: owner
 - round: 1
 - applies-to: 1
 - targets: SLD-02

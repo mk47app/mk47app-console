@@ -22,8 +22,10 @@ The console is the screen where the test operator signs in and records an offer 
 None of the points below is accepted. The owner accepts or rejects each at this spec's sign-off.
 
 1. If a reply is lost and the operator reloads or closes the page, then states and confirms the offer again, both copies stay recorded. The first copy is the REQ-05 miss the owner accepted for this item. The reload path was not named in that acceptance; carrying it is an acting decision. The owner accepts or rejects it at this spec's sign-off. It is to be settled again before real shops are used.
-2. If an offer was kept but its reply was lost, and a later repeat is answered INVALID_REQUEST, then confirming and asking again records a second copy. The first copy is the REQ-05 miss the owner accepted for this item. This path was not named in that acceptance; carrying it is an acting decision. The owner accepts or rejects it at this spec's sign-off, together with having to confirm again after this refusal. It is to be settled again before real shops are used.
-3. If an offer was kept but its reply was lost, and the operator then unticks and ticks the shop's agreement again with no part changed, the next ask is a new attempt and records a second copy. This follows from CTR-01 (a new confirmation takes a new identity), so no choice is made here. The signed solution describes the accepted miss with a changed part, not with a confirmation given again.
+2. If an offer was kept but its reply was lost, and the operator then unticks and ticks the shop's agreement again with no part changed, the next ask is a new attempt and records a second copy. This follows from CTR-01 (a new confirmation takes a new identity), so no choice is made here. The signed solution describes the accepted miss with a changed part, not with a confirmation given again. It does not apply after INVALID_REQUEST, where ticking again sends nothing.
+3. If an offer was kept but its reply was lost, and a later repeat is answered INVALID_REQUEST, asking again sends nothing, so the screen never shows MSG-01 for that offer. If the operator then changes a part and records, both offers stay, which is the accepted miss as the signed solution words it. CTR-01 answers a true repeat as recorded, so this needs a fault in the console or in mk47app-api.
+4. Two readings of the owner's decision on INVALID_REQUEST (SDC-06, "until a detail changes"). A detail is a stated part: any edit to a part counts, as for the confirmation, and unticking and ticking again does not. The tick is still part of what was sent: asking with the tick off after a refused ticked sending is the usual ask without agreement (MSG-06), and ticking after a refused unticked sending sends.
+5. The signed PRD states nothing about an invalid request. The behaviour is the owner's decision for this spec and changes no PRD text. In this one case, trying again shows MSG-05 at once, with no MSG-04, because nothing is sent; JRN-03 step 3 words a new try as MSG-04 and then MSG-01 or MSG-05.
 
 ## behaviour
 
@@ -68,19 +70,21 @@ Negative path: At 10 seconds without a reply the attempt has failed (REQ-05); MS
 
 A 503, an unreadable reply, an unreachable service, a timeout or INVALID_REQUEST shows MSG-05. Each sending carries `keep_by`, 8 seconds after the ask on mk47app-api's clock. Parts stay.
 
-Negative path: A kept offer whose reply is lost stays recorded although MSG-05 was shown (accepted by the owner for this item, SLD-02). See the callouts for the reload and INVALID_REQUEST paths that follow from it.
+After INVALID_REQUEST the parts and the tick stay (SDC-06). Until a part is edited, an ask with the tick as it was in the refused sending sends nothing and shows MSG-05 again. An edit to any part ends this, also an edit that restores the earlier value and an edit made while that sending was waiting. Unticking and ticking again does not end it. An ask with the tick off after a refused ticked sending is the ask without agreement of BEH-07.
+
+Negative path: A kept offer whose reply is lost stays recorded although MSG-05 was shown (accepted by the owner for this item, SLD-02). See Open for the owner for the paths that follow from it.
 
 ### BEH-06 — One attempt, one record (REQ-06)
 
-The console creates the attempt identity (a UUID). A repeat with nothing changed sends the same identity and parts with a new `keep_by`. The record button cannot send a second request while one is waiting. Nothing is sent by itself.
+The console creates the attempt identity (a UUID). A repeat with nothing changed sends the same identity and parts with a new `keep_by`, except after INVALID_REQUEST, where it sends nothing (BEH-05). The record button cannot send a second request while one is waiting. Nothing is sent by itself.
 
-Negative path: A change to a part, a new confirmation, a recorded outcome or INVALID_REQUEST ends the identity.
+Negative path: A change to a part, a new confirmation or a recorded outcome ends the identity.
 
 ### BEH-07 — Agreement confirmation (REQ-07)
 
 The confirmation is a tick the operator gives. Any edit to any part unticks it, also when the edit restores the earlier value. Ticking again is a new confirmation and a new attempt. Without it the request is sent with `shop_agreement_confirmed: false` and an identity used for that sending only, and MSG-06 is shown.
 
-Negative path: After INVALID_REQUEST the console also drops the tick, although no part changed (SDC-06).
+Negative path: A tick given again after INVALID_REQUEST with no part edited sends nothing (BEH-05).
 
 ### BEH-08 — Sign-in (REQ-08)
 
@@ -110,6 +114,26 @@ Negative path: Nothing is shown as recorded; the parts stay.
 
 The console consumes CTR-01 v1. The provider's interface is `mk47app-api`, `contracts/INIT-MK47APP-002-CTR-01/v1/` (`contract.md`, `openapi.yaml`); it is cited, not restated. mk47app-api has no spec for this item on its integration branch yet. The routes below are the console's own, called by its screens with relative URLs. The upstream address is `MK47APP_API_BASE_URL`, server only.
 
+### What the console sends to mk47app-api
+
+The signed contract is the authority; the values a builder needs are repeated here. Each path is added to `MK47APP_API_BASE_URL`. Bodies are JSON.
+
+| Call | Sent | Answered |
+|---|---|---|
+| `POST /api/v1/auth/login` | `username`, `password` (strings) | 200 with `token` and `server_time`, or 401 |
+| `POST /api/v1/offers`, `Authorization: Bearer <token>` | the record body below | 200, 401, 422 or 503, with `outcome` (`recorded`, `refused`, `failed`), `problems` (each `code`, and `part` where given) and `server_time` |
+
+| Field | Format |
+|---|---|
+| `attempt_id` | a UUID, such as `3f2b8c1a-9d4e-4b7a-8c21-5e6f7a8b9c0d` |
+| `keep_by` | a date-time (RFC 3339) in UTC, such as `2027-01-04T10:00:38Z`; `server_time` in replies has the same form |
+| `shop`, `items`, `price_or_discount`, `conditions` | strings as typed |
+| `start_date`, `end_date` | `YYYY-MM-DD`, such as `2027-01-05`; empty when not stated |
+| `stock_statements` | a list of the ticked values: `while_stock_lasts` (the offer lasts while stock lasts) and `held_until_end_date` (the shop holds the item in stock until the end date), neither one repeated |
+| `shop_agreement_confirmed` | `true` or `false` |
+
+A `part` in a reply is one of `shop`, `items`, `price_or_discount`, `conditions`, `start_date`, `end_date`, `stock_statements`. The problem codes are `MISSING_PART`, `UNKNOWN_SHOP`, `END_BEFORE_START`, `END_DATE_PAST`, `AGREEMENT_NOT_CONFIRMED`, `INVALID_REQUEST` and `UNAUTHORIZED`.
+
 ### Sign-in: `POST /api/auth/login`
 
 Body `{ "username", "password" }`, passed to CTR-01 `login`. The login screen uses plain `fetch`.
@@ -130,7 +154,7 @@ Body: the CTR-01 `recordOffer` body, field for field: `attempt_id`, `keep_by`, `
 |---|---|---|---|
 | 200 with `outcome: recorded` | 200 `{ outcome: "recorded", problems: [] }` | MSG-01, parts cleared | cleared |
 | 422 with offer problems | 200 `{ outcome: "refused", problems: [{ code, part? }] }` | a message for each | kept |
-| 422 with INVALID_REQUEST | 422 `{ error }` | MSG-05 | both dropped |
+| 422 with INVALID_REQUEST | 422 `{ error }` | MSG-05; nothing refused is sent again (BEH-05) | kept |
 | 401 | 401 `{ error }` | login, MSG-07 | kept |
 | 503 | 503 `{ error }` | MSG-05 | kept |
 | any other or unreadable reply, a 200 without `recorded`, a refusal with no known problem | 502 `{ error }` | MSG-05 | kept |
@@ -158,14 +182,14 @@ CTR-01 v1 is the first version. The console changes no existing interface.
 | Data | Where | Holds | Lifetime |
 |---|---|---|---|
 | Session | httpOnly, SameSite=Strict cookie, Secure in production, written only by route handlers | the token; the newest `server_time`; the identifier of the console server's timer run; that timer's reading when the reply arrived | the browser session |
-| Stated parts, confirmation, attempt identity | the open page's memory, in a holder in the root layout, above the login screen and outside the guarded layout | the offer as typed | until recorded, reload or closing the page |
+| Stated parts, confirmation, attempt identity, and whether a ticked or an unticked sending of these parts was answered INVALID_REQUEST | the open page's memory, in a holder in the root layout, above the login screen and outside the guarded layout | the offer as typed; two flags that an edit to a part clears | until recorded, reload or closing the page |
 | Held time | the open page's memory | `server_time` and its receipt on the screen's timer | the open page |
 
 The console keeps no offer and has no database, so there is no migration. No offer part, confirmation or attempt identity goes into a URL, cookie, browser storage or log. The token never reaches the browser's scripts. The console does not read the token's content. The offer form's fields have `autocomplete` off, so that the browser does not keep their values or offer or restore them later.
 
 **Time on a load.** The offer page is rendered per request and never cached. If the session's timer run is the server's current one, it hands the screen `server_time` plus the time passed on the server's forward-only timer (`process.hrtime.bigint()`), rounded down. The screen uses it only if it holds no time, and measures from its own receipt. Another run (a restart or another instance), a missing or a malformed value means the time cannot be measured: the operator signs in again, without MSG-07. A console server restart therefore forces a new sign-in. The run identifier is held once per server process, on `globalThis`, so that route handlers and pages read the same one. The wall clock is never used. Where there is a session, its time pair is rewritten on every reply with a valid `server_time`, errors included; a reply never creates a session without a token.
 
-**Attempt identity.** A UUID made with `crypto.randomUUID()`, which needs a secure context (`localhost` or HTTPS). It is made at the first sending under a confirmation and kept until a part is edited, the confirmation is given anew, the offer is recorded or INVALID_REQUEST is answered. A sending without a confirmation uses an identity of its own.
+**Attempt identity.** A UUID made with `crypto.randomUUID()`, which needs a secure context (`localhost` or HTTPS). It is made at the first sending under a confirmation and kept until a part is edited, the confirmation is given anew or the offer is recorded. A sending without a confirmation uses an identity of its own.
 
 **Logging.** As `constitution/nextjs-bff-route-handlers.mdc` asks, without parts, confirmation, attempt identity, password, token or user id. An INVALID_REQUEST is logged as an error. Nothing retries by itself.
 
@@ -178,7 +202,7 @@ The console keeps no offer and has no database, so there is no migration. No off
 | SDC-03 | interface | spec-only | Every reply of the sign-in and offer routes that follows a readable mk47app-api reply with a valid server_time carries it unchanged in the header x-server-time; bodies do not change. The screen holds the newest value and its receipt on a forward-only timer. keep_by = held time + time from that receipt to the operator's ask + 8 seconds, new on each sending. The screen stops waiting at 10 seconds. | The latest reply's time is used on failures too without changing the error shape. Reading a header as compliant with the error-shape rule is an interpretation. | Q3 |
 | SDC-04 | data-model | spec-only | The httpOnly session holds the token, the newest server_time, an identifier of the console server's timer run and that timer's reading at receipt. A loaded offer screen starts from the time plus the time passed; if that cannot be measured the operator signs in again, without MSG-07. | A reload stays signed in without deciding new product behaviour, and the limit errs early. | Q4 |
 | SDC-05 | interface | spec-only | Parts, confirmation and attempt identity are held only in the open page's memory, above the login and offer screens. A 401 moves to login in the app without reloading, after x-server-time is read; nothing is sent by itself. A reload or closing the page loses all three. | It meets the answer on keeping the offer across a new sign-in and stores no offer text. Treating an in-app redirect as meeting the constitution's 401 rule is an interpretation. | Q5 |
-| SDC-06 | interface | spec-only | On a readable INVALID_REQUEST the route answers 422 through bffError, used for this case only. The screen shows MSG-05, sends nothing by itself, keeps the parts and drops the confirmation and identity. Sending again needs a new confirmation, which makes a new attempt; asking without it shows MSG-06. | CTR-01 gives a new identity on a new confirmation, and REQ-01 asks for the agreement confirmed for the attempt. Dropping the confirmation with unchanged parts is an acting choice no signed paper states. | Q6 |
+| SDC-06 | interface | spec-only | On a readable INVALID_REQUEST the route answers 422 through bffError, used for this case only. The screen shows MSG-05, sends nothing by itself and keeps the parts, the tick and the identity. Until a part is edited, an ask with the tick as it was in the refused sending sends nothing and shows MSG-05 again. | The owner's decision: "The tick stays. Trying again with nothing changed sends nothing and shows 'not recorded, try again' until a detail changes." It also keeps CTR-01's rule that the request is not sent again unchanged. | Q6 |
 | SDC-07 | test-policy | spec-only | Unit tests with Vitest in tests/unit for the routes and the logic in lib. Browser acceptance checks with Playwright in tests/verify against a stand-in for mk47app-api built from the CTR-01 examples, and by hand against a running mk47app-api. Scripts: lint, typecheck, format:check, test:unit, build, test:verify. | These are the two layers and the checks constitution/testing-verify-flows.mdc asks for. | not needed |
 | SDC-08 | wave-split | spec-only | Two waves: the application and sign-in; recording. Each wave carries its browser checks and its documents. | Each wave ends in something that can be run and checked, and constitution/spec-driven-development.mdc asks for code, tests and documents to change together. | not needed |
 
@@ -202,8 +226,8 @@ ADR for SDC-02: `docs/specification/adr/adr-0001-refusal-is-an-outcome.md` (prop
 | ACT-11 | REQ-06 | a record is refused 401 | the operator signs in again and asks with nothing changed | MSG-07 showed, the parts and tick are still there, nothing was sent by itself and the identity is the same | live |
 | ACT-12 | REQ-06 | parts are stated | the page is reloaded | the form is empty and the next attempt has a new identity | live |
 | ACT-13 | REQ-07 | the agreement is ticked | a part is edited and the operator asks to record | the tick is gone, false is sent with another identity and MSG-06 is shown | live |
-| ACT-14 | REQ-07 | the stand-in answers INVALID_REQUEST | the operator asks again without ticking, then ticks and asks | MSG-05 shows first with parts kept, tick dropped and nothing sent by itself; then MSG-06, under an identity other than the dropped one; then a new identity is sent, with no part changed | live |
-| ACT-15 | REQ-07 | a 503, no reply, an unreadable reply or a 401 | the state is updated | the tick and the identity are kept | unit |
+| ACT-14 | REQ-05 | the stand-in answers INVALID_REQUEST to a ticked offer | the operator asks again with nothing changed, then unticks, ticks and asks, then edits a part, ticks and asks | MSG-05 shows with parts and tick kept; the next two asks send nothing and show MSG-05; the edit unticks, and the last ask is sent under a new identity | live |
+| ACT-15 | REQ-07 | a 503, no reply, an unreadable reply, a 401 or INVALID_REQUEST | the state is updated | the tick and the identity are kept | unit |
 | ACT-16 | REQ-08 | a wrong password, and then an unreadable sign-in reply | the person signs in | MSG-07 is shown each time | live |
 | ACT-17 | REQ-08 | a signed-in screen is reloaded, and then the console server is restarted and it is reloaded | the screen loads | the first reload records normally; the second shows login without MSG-07 | live |
 | ACT-18 | REQ-09 | a signed-in session | the offer route calls mk47app-api | the Authorization header carries the session's token, and no reply to the screen carries it | unit |
@@ -214,6 +238,8 @@ ADR for SDC-02: `docs/specification/adr/adr-0001-refusal-is-an-outcome.md` (prop
 | ACT-23 | REQ-08 | no session | the offer route is called, and the offer screen is visited | the route answers 401 and calls nothing; the visit shows login without MSG-07 | unit |
 | ACT-24 | REQ-10 | the stand-in answers INVALID_REQUEST | the offer route logs it | an error is logged with no part, confirmation, attempt identity or token | unit |
 | ACT-25 | REQ-05 | a session with a time pair, then another timer run, then a missing value | a load works out the time | it is never later than server_time plus the time passed; the last two answer 'cannot measure' | unit |
+| ACT-26 | REQ-05 | a sending was answered INVALID_REQUEST, in turn a ticked and an unticked one | a part is edited (also back to its value, also while the sending waited), or the tick alone is changed | an edit lets the next ask be sent; without one, an ask with the tick as sent sends nothing; an unticked ask after a ticked refusal is sent with false, and a ticked ask after an unticked refusal is sent with true | unit |
+| ACT-27 | REQ-01 | a signed-in session and an offer with dates and one stock statement, each statement in turn | the sign-in and offer routes call mk47app-api | the paths are `/api/v1/auth/login` and `/api/v1/offers`, the stock value is `while_stock_lasts` or `held_until_end_date`, the dates are `YYYY-MM-DD` and `keep_by` is a UTC date-time | unit |
 
 
 ## waves
@@ -231,13 +257,12 @@ The task list, files, context and proofs are in `manifest.yaml`.
 {
   "prd": "INIT-MK47APP-002",
   "grounding": "docs/grounding/INIT-MK47APP-002/report.md",
-  "round": 1,
+  "round": 2,
   "read": [
     "../mk47app-meta/docs/prd/INIT-MK47APP-002.md",
     "docs/grounding/INIT-MK47APP-002/report.md",
     "docs/grounding/INIT-MK47APP-002/questions.md",
     "docs/grounding/INIT-MK47APP-002/solution.md",
-    "../mk47app-design/docs/solution/INIT-MK47APP-002.md",
     "../mk47app-api/contracts/INIT-MK47APP-002-CTR-01/v1/contract.md",
     "../mk47app-api/contracts/INIT-MK47APP-002-CTR-01/v1/openapi.yaml",
     "docs/spec/INIT-MK47APP-002/questions.md",
@@ -245,11 +270,6 @@ The task list, files, context and proofs are in `manifest.yaml`.
     "docs/spec/INIT-MK47APP-002/manifest.yaml",
     "docs/specification/adr/adr-0001-refusal-is-an-outcome.md",
     ".harness/profile.yaml",
-    ".gitmodules",
-    ".github/CODEOWNERS",
-    ".github/workflows/prayog.yml",
-    "constitution/code-guidelines-index.mdc",
-    "constitution/nextjs-app-router-stack.mdc",
     "constitution/nextjs-repository-layout.mdc",
     "constitution/nextjs-bff-server-auth.mdc",
     "constitution/nextjs-bff-route-handlers.mdc",
@@ -257,11 +277,6 @@ The task list, files, context and proofs are in `manifest.yaml`.
     "constitution/testing-verify-flows.mdc",
     "constitution/no-hardcoded-strings.mdc",
     "constitution/spec-driven-development.mdc",
-    "constitution/documentation-project-guidance.mdc",
-    "constitution/typescript-react-style.mdc",
-    "constitution/tailwind-design-tokens.mdc",
-    "constitution/workspace-page-layout.mdc",
-    "constitution/shared-limits-pagination.mdc",
     ".claude/skills/write-spec/SKILL.md",
     ".claude/skills/write-spec/references/adr.md",
     ".claude/skills/write-spec/references/spec-schema.md",
@@ -270,7 +285,10 @@ The task list, files, context and proofs are in `manifest.yaml`.
     "prayog-skills/references/sources.md",
     "prayog-skills/references/assumptions.md",
     "prayog-skills/references/manifest-core.md",
-    "prayog-skills/delivery-contract.yaml"
+    "docs/spec/INIT-MK47APP-002/review.md",
+    "docs/spec/INIT-MK47APP-002/test-cases.md",
+    "prayog-skills/references/escalation.md",
+    "prayog-skills/references/decision-packet.md"
   ],
   "sources": [
     {
@@ -305,26 +323,26 @@ The task list, files, context and proofs are in `manifest.yaml`.
   "callouts": [
     {
       "source": "questions",
+      "ref": "Q6",
+      "what": "Open for the owner: if an offer was kept, its reply lost and a later repeat answered INVALID_REQUEST, asking again sends nothing; if the operator then changes a part and records, both offers stay",
+      "effect": "MSG-01 is never shown for the kept offer"
+    },
+    {
+      "source": "questions",
+      "ref": "Q6",
+      "what": "Open for the owner: 'until a detail changes' is read as until a stated part is edited; unticking and ticking again is not a detail, and a change of the tick against the refused sending is sent",
+      "effect": "another reading changes what a try after INVALID_REQUEST sends"
+    },
+    {
+      "source": "prd",
+      "what": "the signed PRD states nothing about an invalid request; the owner decided the behaviour for this spec, and it shows MSG-05 with no MSG-04 on a try with nothing changed, unlike the wording of JRN-03 step 3",
+      "effect": "the PRD is unchanged; a reviewer may still read this as a product item"
+    },
+    {
+      "source": "questions",
       "ref": "Q5",
       "what": "Open for the owner, not accepted: If a reply is lost and the operator reloads or closes the page, then states and confirms the offer again, both copies stay recorded. The first copy is the REQ-05 miss the owner accepted for this item. The reload path was not named in that acceptance; carrying it is an acting decision. The owner accepts or rejects it at this spec's sign-off. It is to be settled again before real shops are used.",
       "effect": "two identical offers can be recorded for one agreement"
-    },
-    {
-      "source": "questions",
-      "ref": "Q6",
-      "what": "Open for the owner, not accepted: If an offer was kept but its reply was lost, and a later repeat is answered INVALID_REQUEST, then confirming and asking again records a second copy. The first copy is the REQ-05 miss the owner accepted for this item. This path was not named in that acceptance; carrying it is an acting decision. The owner accepts or rejects it at this spec's sign-off, together with having to confirm again after this refusal. It is to be settled again before real shops are used.",
-      "effect": "two copies can be recorded, and the operator confirms again with nothing changed"
-    },
-    {
-      "source": "questions",
-      "ref": "Q6",
-      "what": "dropping the confirmation with unchanged parts is visible to the operator and no signed paper states it; the write-spec skill sends a change in what a user sees back through grounding, and this one is carried as an acting choice read from REQ-01 ('confirmed for this attempt')",
-      "effect": "the owner may send it to the product manager"
-    },
-    {
-      "source": "questions",
-      "what": "Q1 to Q6 were answered by someone acting for the tech lead, not by the owner",
-      "effect": "the answers are provisional and the ADR stays proposed"
     },
     {
       "source": "author",
@@ -381,11 +399,6 @@ The task list, files, context and proofs are in `manifest.yaml`.
     },
     {
       "source": "author",
-      "what": "the spec, work-manifest and ADR started from an earlier writer's uncommitted drafts whose run could not stand; this run read them, checked them against the inputs it read itself and corrected the spec and work-manifest; the answered questions Q1 to Q6 are unchanged",
-      "effect": "the reviewer should not count this as a draft made from a blank page"
-    },
-    {
-      "source": "author",
       "what": "the PRD was read from mk47app-meta's origin/develop at the commit in sources; prayog upstream prints no line for the PRD, and develop is taken as its integration branch because the printed solution and contract commits are the heads of origin/develop in their repos",
       "effect": "if the meta repo names another integration branch, the PRD must be read again"
     },
@@ -393,6 +406,22 @@ The task list, files, context and proofs are in `manifest.yaml`.
       "source": "author",
       "what": "this run had the bot team's rules file, CLAUDE.md in the folder above the repos, the user's own instruction files and memory index, and the task message from the coordinator session in context; they are outside the read scope and are not in the read list",
       "effect": "the content of the spec does not rest on them"
+    },
+    {
+      "source": "questions",
+      "ref": "Q6",
+      "what": "the owner answered in the coordinator session, choosing option A of a two-option message put there, not the letters of the Q6 table; this run has the answer through the coordinator's task message and did not see the chat. Q6 was amended in place; the earlier acting answer is in git history",
+      "effect": "the recorded answer is that option's wording about the behaviour, with nothing added"
+    },
+    {
+      "source": "questions",
+      "what": "Q1 to Q5 were answered by someone acting for the tech lead, not by the owner",
+      "effect": "those answers are provisional and the ADR stays proposed"
+    },
+    {
+      "source": "author",
+      "what": "test-cases.md is still the round 1 paper",
+      "effect": "write-tests has to revise it before the next review"
     }
   ],
   "code_access": [
@@ -512,7 +541,7 @@ The task list, files, context and proofs are in `manifest.yaml`.
     },
     {
       "id": "ACT-14",
-      "req": "REQ-07",
+      "req": "REQ-05",
       "proof": "live"
     },
     {
@@ -568,6 +597,16 @@ The task list, files, context and proofs are in `manifest.yaml`.
     {
       "id": "ACT-25",
       "req": "REQ-05",
+      "proof": "unit"
+    },
+    {
+      "id": "ACT-26",
+      "req": "REQ-05",
+      "proof": "unit"
+    },
+    {
+      "id": "ACT-27",
+      "req": "REQ-01",
       "proof": "unit"
     }
   ],
@@ -658,11 +697,12 @@ The task list, files, context and proofs are in `manifest.yaml`.
       "disposition": "spec-only",
       "refs": [
         "CTR-01",
-        "REQ-07",
-        "REQ-06"
+        "REQ-05",
+        "REQ-06",
+        "REQ-07"
       ],
-      "decision": "On a readable INVALID_REQUEST the route answers 422 through bffError, used for this case only. The screen shows MSG-05, sends nothing by itself, keeps the parts and drops the confirmation and identity. Sending again needs a new confirmation, which makes a new attempt; asking without it shows MSG-06.",
-      "rationale": "CTR-01 gives a new identity on a new confirmation, and REQ-01 asks for the agreement confirmed for the attempt. Dropping the confirmation with unchanged parts is an acting choice no signed paper states.",
+      "decision": "On a readable INVALID_REQUEST the route answers 422 through bffError, used for this case only. The screen shows MSG-05, sends nothing by itself and keeps the parts, the tick and the identity. Until a part is edited, an ask with the tick as it was in the refused sending sends nothing and shows MSG-05 again.",
+      "rationale": "The owner's decision in Q6, and CTR-01's rule that the request is not sent again unchanged.",
       "q": "Q6"
     },
     {
@@ -700,12 +740,14 @@ The task list, files, context and proofs are in `manifest.yaml`.
       "tasks": [
         "TSK-W1-01",
         "TSK-W2-01",
+        "TSK-W2-02",
         "TSK-W2-03",
         "TSK-W2-04"
       ],
       "acceptance": [
         "ACT-01",
-        "ACT-02"
+        "ACT-02",
+        "ACT-27"
       ]
     },
     {
@@ -757,16 +799,20 @@ The task list, files, context and proofs are in `manifest.yaml`.
         "BEH-05"
       ],
       "tasks": [
+        "TSK-W1-02",
         "TSK-W2-01",
         "TSK-W2-02",
+        "TSK-W2-03",
         "TSK-W2-04"
       ],
       "acceptance": [
         "ACT-07",
         "ACT-08",
         "ACT-09",
+        "ACT-14",
         "ACT-21",
-        "ACT-25"
+        "ACT-25",
+        "ACT-26"
       ]
     },
     {
@@ -798,7 +844,6 @@ The task list, files, context and proofs are in `manifest.yaml`.
       ],
       "acceptance": [
         "ACT-13",
-        "ACT-14",
         "ACT-15"
       ]
     },
@@ -811,6 +856,7 @@ The task list, files, context and proofs are in `manifest.yaml`.
         "TSK-W1-02",
         "TSK-W1-03",
         "TSK-W1-04",
+        "TSK-W2-01",
         "TSK-W2-04"
       ],
       "acceptance": [
@@ -839,6 +885,7 @@ The task list, files, context and proofs are in `manifest.yaml`.
         "BEH-10"
       ],
       "tasks": [
+        "TSK-W2-01",
         "TSK-W2-02",
         "TSK-W2-03",
         "TSK-W2-04"

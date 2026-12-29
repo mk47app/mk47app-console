@@ -223,6 +223,7 @@
           "title": "Server foundation: settings, logging, errors, upstream call, session and timer",
           "kind": "initiative",
           "implements": [
+            "REQ-05",
             "REQ-08",
             "REQ-09"
           ],
@@ -284,7 +285,8 @@
             "spec-sections": [
               "interfaces",
               "data",
-              "decisions"
+              "decisions",
+              "acceptance-tests"
             ],
             "adrs": [],
             "code-paths": [
@@ -374,6 +376,10 @@
             {
               "path": "app/page.tsx",
               "action": "create"
+            },
+            {
+              "path": "tests/unit/dashboard-guard.test.ts",
+              "action": "create"
             }
           ],
           "context": {
@@ -385,7 +391,8 @@
               "behaviour",
               "interfaces",
               "data",
-              "decisions"
+              "decisions",
+              "acceptance-tests"
             ],
             "adrs": [],
             "code-paths": [
@@ -408,11 +415,13 @@
               "x-server-time is present exactly when mk47app-api sent a valid server_time, and is read before a 401 is handled",
               "The token reaches neither the reply body nor any header the screen can read",
               "Without a session the offer page redirects to login without MSG-07, and the login screen shows its form with or without a session",
-              "A load whose timer run is not the current one goes to login without MSG-07"
+              "A load whose timer run is not the current one goes to login without MSG-07",
+              "A unit test shows that the guarded layout redirects a visit without a session to login without MSG-07",
+              "Sign-in calls mk47app-api at the path the spec's interfaces give"
             ],
             "proof": {
               "kind": "unit",
-              "command": "npm run test:unit -- login-route auth-fetch",
+              "command": "npm run test:unit -- login-route auth-fetch dashboard-guard",
               "expected": "all cases pass"
             }
           }
@@ -528,7 +537,9 @@
             "REQ-05",
             "REQ-06",
             "REQ-07",
+            "REQ-08",
             "REQ-09",
+            "REQ-10",
             "REQ-11"
           ],
           "files": [
@@ -551,8 +562,10 @@
               "messages"
             ],
             "spec-sections": [
+              "behaviour",
               "interfaces",
-              "decisions"
+              "decisions",
+              "acceptance-tests"
             ],
             "adrs": [
               "docs/specification/adr/adr-0001-refusal-is-an-outcome.md"
@@ -571,7 +584,9 @@
             "criteria": [
               "Every row of the reply table in interfaces has a passing case, with and without a valid server_time",
               "The session pair is rewritten on every reply with a valid server_time, errors included",
-              "No log line holds a part, the confirmation, the attempt identity or the token"
+              "No log line holds a part, the confirmation, the attempt identity or the token",
+              "The call to mk47app-api uses the path and field formats the spec's interfaces give",
+              "Without a session the route answers 401 and calls nothing"
             ],
             "proof": {
               "kind": "unit",
@@ -585,6 +600,7 @@
           "title": "Attempt rules: parts, confirmation, identity, latest time, sending and reading outcomes",
           "kind": "initiative",
           "implements": [
+            "REQ-01",
             "REQ-04",
             "REQ-05",
             "REQ-06",
@@ -634,7 +650,8 @@
               "behaviour",
               "interfaces",
               "data",
-              "decisions"
+              "decisions",
+              "acceptance-tests"
             ],
             "adrs": [
               "docs/specification/adr/adr-0001-refusal-is-an-outcome.md"
@@ -655,9 +672,11 @@
           "exit": {
             "criteria": [
               "An unchanged repeat keeps the identity and takes a new latest time",
-              "A change, a new confirmation, a recorded outcome or INVALID_REQUEST ends the identity",
+              "A change, a new confirmation or a recorded outcome ends the identity",
               "keep_by is never later than the held time plus the time passed up to the ask plus 8 seconds",
-              "Waiting ends as a failure at 10 seconds"
+              "Waiting ends as a failure at 10 seconds",
+              "After INVALID_REQUEST the tick stays, and an ask with no part edited and the tick as sent sends nothing and counts as failed",
+              "The stock values, the dates and keep_by are written as the spec's interfaces give them"
             ],
             "proof": {
               "kind": "unit",
@@ -675,6 +694,7 @@
             "REQ-02",
             "REQ-03",
             "REQ-04",
+            "REQ-05",
             "REQ-07",
             "REQ-10",
             "REQ-11"
@@ -718,7 +738,8 @@
               "behaviour",
               "interfaces",
               "data",
-              "decisions"
+              "decisions",
+              "acceptance-tests"
             ],
             "adrs": [],
             "code-paths": [
@@ -741,7 +762,8 @@
               "The parts clear after a recorded outcome and stay after any other",
               "No screen lists or shows a recorded offer",
               "The offer page has a header slot and a content slot as docs/project-guidance/workspace-layout.md says",
-              "The offer form's fields have autocomplete off, and both stock statements can be ticked or neither"
+              "The offer form's fields have autocomplete off, and both stock statements can be ticked or neither",
+              "An ask that sends nothing after INVALID_REQUEST shows MSG-05"
             ],
             "proof": {
               "kind": "unit",
