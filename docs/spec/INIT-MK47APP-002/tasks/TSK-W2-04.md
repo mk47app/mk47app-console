@@ -27,10 +27,13 @@ The date checks type day first, so the spec file starts the browser with the `en
 language. TCS-020 removes the server time from the served page, so that the open page
 holds none. TCS-018 waits 60 seconds.
 
-Proof, run at the last commit: `npm run test:verify` (43 passed) and
-`npm run format:check` (clean). `npm run lint`, `npm run typecheck` and
-`npm run test:unit` (425 passed) passed at the first commit; the second changes one
-document. No check was run against a running `mk47app-api`.
+A later commit closes the review findings on pull request #25: TCS-059 reads the open screen
+before any load, TCS-073 finds each stock box by the wording the case states, TCS-038 also
+expects both stock boxes to stay enabled, and the two documents name the 401 check.
+
+Proof, run on the files of that commit: `npm run lint`, `npm run typecheck`,
+`npm run format:check`, `npm run test:unit` (425 passed) and `npm run test:verify`
+(43 passed). No check was run against a running `mk47app-api`.
 
 ## cases
 
@@ -49,7 +52,7 @@ Each was seen failing against a deliberately broken copy of the app, outside the
 | TCS-028 | `tests/verify/record-offer.spec.ts::TCS-028: ACT-03 missing conditions and stock statement are both named` | No: a refusal clears the parts broke it in a scratch copy |
 | TCS-030 | `tests/verify/record-offer.spec.ts::TCS-030: both stock statements can be ticked and both are sent` | No: only one stock statement is sent broke it in a scratch copy |
 | TCS-031 | `tests/verify/record-offer.spec.ts::TCS-031: a date that does not exist is sent empty and named` | No: the date boxes are plain text boxes broke it in a scratch copy |
-| TCS-038 | `tests/verify/record-offer.spec.ts::TCS-038: while waiting one request is sent and the parts stay editable` | No: the record button stays enabled and the waiting guard is removed broke it in a scratch copy |
+| TCS-038 | `tests/verify/record-offer.spec.ts::TCS-038: while waiting one request is sent and the parts stay editable` | No: the record button stays enabled and the waiting guard is removed broke it in a scratch copy; so did: the stock boxes are disabled while waiting |
 | TCS-042 | `tests/verify/record-offer.spec.ts::TCS-042: a change while waiting is cleared when the outcome is recorded` | No: an edit keeps the tick broke it in a scratch copy |
 | TCS-043 | `tests/verify/record-offer.spec.ts::TCS-043: a change while waiting stays when the offer is not recorded` | No: an edit keeps the tick broke it in a scratch copy |
 | TCS-047 | `tests/verify/record-offer.spec.ts::TCS-047: ACT-21 a 503, then recorded under the same identity` | No: each sending gets a new attempt identity broke it in a scratch copy |
@@ -58,10 +61,10 @@ Each was seen failing against a deliberately broken copy of the app, outside the
 | TCS-051 | `tests/verify/record-offer.spec.ts::TCS-051: ACT-12 a reload or a closed page loses the attempt` | No: the offer is kept in and restored from localStorage broke it in a scratch copy |
 | TCS-053 | `tests/verify/record-offer.spec.ts::TCS-053: ACT-13 an edit drops the tick` | No: an edit keeps the tick broke it in a scratch copy |
 | TCS-057 | `tests/verify/record-offer.spec.ts::TCS-057: ACT-14 after INVALID_REQUEST nothing refused is sent again` | No: nothing is blocked after INVALID_REQUEST broke it in a scratch copy |
-| TCS-059 | `tests/verify/record-offer.spec.ts::TCS-059: ACT-19 nothing recorded is shown, kept or logged` | No: the offer route logs the offer broke it in a scratch copy |
+| TCS-059 | `tests/verify/record-offer.spec.ts::TCS-059: ACT-19 nothing recorded is shown, kept or logged` | No: the offer route logs the offer broke it in a scratch copy; so did: the offer page lists what was sent |
 | TCS-060 | `tests/verify/record-offer.spec.ts::TCS-060: ACT-22 browser storage after a failure and a success` | No: the offer is kept in localStorage broke it in a scratch copy |
 | TCS-062 | `tests/verify/record-offer.spec.ts::TCS-062: the browser does not remember the fields` | No: the fields have no autocomplete off broke it in a scratch copy |
-| TCS-073 | `tests/verify/record-offer.spec.ts::TCS-073: ACT-27 values go in the contract's forms` | No: the dates are converted through UTC before sending broke it in a scratch copy |
+| TCS-073 | `tests/verify/record-offer.spec.ts::TCS-073: ACT-27 values go in the contract's forms` | No: the dates are converted through UTC before sending broke it in a scratch copy; so did: the two stock labels are swapped |
 | TCS-074 | `tests/verify/record-offer.spec.ts::TCS-074: the browser talks only to the console` | No: the browser also calls the mk47app-api address broke it in a scratch copy |
 | TCS-081 | `tests/verify/record-offer.spec.ts::TCS-081: a blocked ask shows MSG-05 at once` | No: nothing is blocked after INVALID_REQUEST broke it in a scratch copy |
 | TCS-082 | `tests/verify/record-offer.spec.ts::TCS-082: the block survives a new sign-in and ends at a reload` | No: nothing is blocked after INVALID_REQUEST broke it in a scratch copy |
@@ -148,7 +151,7 @@ https://github.com/mk47app/mk47app-console/issues/14#issuecomment-8184436207
    "case": "TCS-038",
    "test": "tests/verify/record-offer.spec.ts::TCS-038: while waiting one request is sent and the parts stay editable",
    "failed-first": false,
-   "why": "built by an earlier task; seen to fail against a scratch copy of the app in which the record button stays enabled and the waiting guard is removed"
+   "why": "built by an earlier task; seen to fail against a scratch copy of the app in which the record button stays enabled and the waiting guard is removed; also against one in which the stock boxes are disabled while waiting"
   },
   {
    "case": "TCS-042",
@@ -202,7 +205,7 @@ https://github.com/mk47app/mk47app-console/issues/14#issuecomment-8184436207
    "case": "TCS-059",
    "test": "tests/verify/record-offer.spec.ts::TCS-059: ACT-19 nothing recorded is shown, kept or logged",
    "failed-first": false,
-   "why": "built by an earlier task; seen to fail against a scratch copy of the app in which the offer route logs the offer"
+   "why": "built by an earlier task; seen to fail against a scratch copy of the app in which the offer route logs the offer; also against one in which the offer page lists what was sent"
   },
   {
    "case": "TCS-060",
@@ -220,7 +223,7 @@ https://github.com/mk47app/mk47app-console/issues/14#issuecomment-8184436207
    "case": "TCS-073",
    "test": "tests/verify/record-offer.spec.ts::TCS-073: ACT-27 values go in the contract's forms",
    "failed-first": false,
-   "why": "built by an earlier task; seen to fail against a scratch copy of the app in which the dates are converted through UTC before sending"
+   "why": "built by an earlier task; seen to fail against a scratch copy of the app in which the dates are converted through UTC before sending; also against one in which the two stock labels are swapped"
   },
   {
    "case": "TCS-074",
@@ -258,7 +261,8 @@ https://github.com/mk47app/mk47app-console/issues/14#issuecomment-8184436207
  ],
  "commits": [
   "258ab2426df114ac68545ac8dac2912a06c586d8",
-  "61b7293ce09926c7474b31af82b5a6e5942a870d"
+  "61b7293ce09926c7474b31af82b5a6e5942a870d",
+  "2dfccba506c7a85a0b7414088823ba0a09c86251"
  ],
  "deviations": [
   {
