@@ -36,6 +36,17 @@ TCS-029) is not the case's mapped test; the mapped TCS-029 test in `tests/unit/r
 failed. After the code, `npm run test:unit -- offer-state keep-by record-offer`: 117 passed (one test,
 the holder handing a screen its offer, was added with the code and maps to no case).
 
+After the change review: TCS-026, TCS-041, TCS-046 and TCS-056 now check that the next ask is sent
+before they compare identities. TCS-013 has a recorded run and a refused run with a problem, and every
+run asks again and checks `keep_by`. These checks were added after the code, so they were not seen
+failing before it. In a scratch copy, one fault at a time was planted in `lib/record-offer.ts`: a late
+INVALID_REQUEST blocks the next ask (TCS-041), nothing is sent after a timeout (TCS-056), a 200 without
+recorded is read as INVALID_REQUEST (TCS-026), 502 and 504 are read as INVALID_REQUEST (TCS-046), and a
+recorded or refused reply moves the held time (TCS-013). The tests as they were at 12ddabe passed with
+each fault (117 passed); the tests now fail with each, in the case named. On the unchanged code,
+`npm run test:unit -- offer-state keep-by record-offer`: 119 passed; all unit tests: 379 passed; lint,
+type check and format check passed. The build and the browser checks were not run.
+
 | Case | Test | Failed before the code |
 |---|---|---|
 | TCS-013 | `tests/unit/record-offer.test.ts::TCS-013` | yes |
@@ -124,6 +135,31 @@ None.
       "source": "test-cases",
       "what": "cases that also describe the screen (messages, disabled button, date inputs) are tested here at the rules and sending boundary only",
       "effect": "their screen behaviour rests on the tasks that also cover them (TSK-W2-03, TSK-W2-04)"
+    },
+    {
+      "source": "test-cases",
+      "what": "the first build reported that it read the test-cases file from the time section to the end of the cases, so some other tasks' cases",
+      "effect": "beyond the read scope; for the review and the gate to weigh (the tests are for this task's covering cases)"
+    },
+    {
+      "source": "spec",
+      "what": "the first build reported that it read the spec from 'Open for the owner' through the acceptance tests",
+      "effect": "more than the sections the task's context names; for the review and the gate to weigh"
+    },
+    {
+      "source": "author",
+      "what": "an earlier attempt at the fix after the change review was dropped because it read a file outside the scope (CLAUDE.md in the folder above the repo); its commit and record were not pushed",
+      "effect": "this run redid the fix from the review and opened neither that file, the dropped work nor its branch; the stop on pull request 23 is resolved on the owner's answer as the coordinator agent recorded it there (issuecomment-8183178120)"
+    },
+    {
+      "source": "author",
+      "what": "the resume run read the pull request from the forge (description, stop comments and the review; the review file on the branch was not opened) and the task ticket's assignee; searches printed the manifest's task id lines, the test-cases section headings, and first lines and coverage rows that name other tasks",
+      "effect": "nothing in the fix rests on other tasks' entries or cases"
+    },
+    {
+      "source": "author",
+      "what": "the team rules file, the user's global instructions and notes, and the coordinator's message were in the session's context; they are outside the read scope and not in the read list",
+      "effect": "they set how the run behaved, not what the code does"
     }
   ],
   "cases": [
@@ -267,7 +303,8 @@ None.
     "tests/unit/record-offer.test.ts"
   ],
   "commits": [
-    "4ac07e32a3808a86ff84d2d627b197afaac6c0bd"
+    "4ac07e32a3808a86ff84d2d627b197afaac6c0bd",
+    "ea13358b7228297497a4c3822c79c48d3ba61326"
   ],
   "deviations": [],
   "read": [
@@ -303,7 +340,12 @@ None.
     "constitution/nextjs-repository-layout.mdc",
     "constitution/testing-verify-flows.mdc",
     "constitution/client-forms-patterns.mdc",
-    "constitution/spec-driven-development.mdc"
+    "constitution/spec-driven-development.mdc",
+    "prayog-skills/references/stop.md",
+    "docs/spec/INIT-MK47APP-002/tasks/TSK-W2-02.md",
+    "lib/record-offer.ts",
+    "lib/offer-state.ts",
+    "tests/unit/record-offer.test.ts"
   ],
   "handoff": {
     "stage": "build-task",
